@@ -46,14 +46,14 @@ is to show *why the class of attack works*, not to break any specific hardware.
    reads as ALARM, not green. **Freeze** a curve to compare parameter settings, **copy a
    permalink** that reopens the exact figure, or **export** the result as JSON / the 256
    correlations as CSV.
-3. **The economics of noise** — raise the noise floor and watch the required trace count
-   climb (roughly ∝ σ²). Attacks don't fail from noise; they just cost more traces.
+3. **The economics of noise** — compare sampled rank-one checkpoints across configured
+   noise levels. A run may observe no rank-one result within its trace budget.
 4. **Trace misalignment** — jitter the traces and CPA collapses; cross-correlate to a
    reference, undo the shift, and it recovers. The cheapest real-world defense, and the
    easiest to defeat.
 5. **DPA vs CPA** — Kocher–Jaffe–Jun's 1999 difference-of-means beside Brier–Clavier
-   –Olivier's 2004 correlation, on the same measurements. DPA came first; CPA needs far
-   fewer traces.
+   –Olivier's 2004 correlation, on the same simulated measurements. The sampled checkpoint
+   counts depend on this configuration.
 6. **Countermeasures** — Boolean masking (first-order), shuffling, and hiding/noise, each
    attacked with the identical CPA. Masking removes the first-order leak; shuffling and
    hiding only raise the price. The second-order attack that defeats masking is **named,
@@ -111,10 +111,9 @@ The honest scope, stated plainly:
   describe why such channels deserve attention in real implementations.
 - **What transfers:** the leakage model (power tracks Hamming weight), the statistics, and
   the trace-count economics. **What doesn't:** the physics of a particular device.
-- **The recovered value is precisely** byte 0 of the AES-128 key. In AES-128 the first round
-  key *is* the cipher key, so this is a real **encryption**-key byte — not a MAC or
-  authentication key. The maths is intact; the leak is in the hardware model, not the
-  algorithm.
+- **The configured target** is byte 0 of the AES-128 cipher key. The cipher key supplies
+  the initial AddRoundKey before the first SubBytes. The first numbered round uses the
+  next expanded words. See [FIPS 197-upd1 §§5.1–5.2](https://doi.org/10.6028/NIST.FIPS.197-upd1).
 - **Masking is only shown to kill first-order CPA.** It does **not** prove masking is secure:
   second-order attacks combine two sample points and can defeat it. That attack is named,
   not built.

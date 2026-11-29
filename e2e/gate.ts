@@ -972,7 +972,7 @@ export async function driveAllStates(page: Page, theme: string): Promise<void> {
 
   // ── Exhibit 3 — the noise sweep ─────────────────────────────────────────
   await page.click("#noise-run");
-  await expect(page.locator("#noise-status")).toContainText("only raised the price", {
+  await expect(page.locator("#noise-status")).toContainText("sampled checkpoint", {
     timeout: 120_000,
   });
   await expect(page.locator("#noise-table .tablewrap table tbody tr")).toHaveCount(7);
@@ -1000,7 +1000,7 @@ export async function driveAllStates(page: Page, theme: string): Promise<void> {
 
   // ── Exhibit 5 — DPA vs CPA ──────────────────────────────────────────────
   await page.click("#dpacpa-run");
-  await expect(page.locator("#dpacpa-status")).toContainText("Same measurements, two statistics", {
+  await expect(page.locator("#dpacpa-status")).toContainText("On these simulated measurements", {
     timeout: 120_000,
   });
   await scanAt("DPA raced against CPA on the same measurements");

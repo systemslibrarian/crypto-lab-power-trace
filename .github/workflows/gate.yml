@@ -14,6 +14,10 @@ name: Gate
 
 on:
   workflow_call:
+    inputs:
+      classroom_release:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -23,20 +27,44 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the reviewed source
+        if: inputs.classroom_release
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = '988e618e540b6357707f7c28839d5b554796a77a'
+          git diff --exit-code HEAD^ HEAD -- . ':(exclude).github/workflows/gate.yml' ':(exclude).github/workflows/deploy.yml' ':(exclude)README.md' ':(exclude)docs/TECHNICAL.md' ':(exclude)src/ui/ui.ts' ':(exclude)src/ui/charts.ts' ':(exclude)e2e/gate.ts' ':(exclude)playwright.classroom.config.ts' ':(exclude)classroom-tests/classroom-display.spec.ts'
+          sha256sum --check <<'SUMS'
+          9afefc5221fdb8635b71ca054115c2f24c2ba27a22f5165d000d5241cced5bb0  README.md
+          4329124556e025610c74f461c4fe78ad37d6f5c1ae19d73c169d7128f146940b  docs/TECHNICAL.md
+          46740ae7cfdda13bad8709a94395209bf7adfa374b72305d1264b6468e35e3ed  src/ui/ui.ts
+          eb7cb2c15e19b6052cba82851f331bc8733ce90dffccda07a7fd962b7b8bf415  src/ui/charts.ts
+          c03ab952620aa0e5b8d52532922b0b454d0c8c45cc7e837c5312da76d92eab58  e2e/gate.ts
+          70bb4e69de5029360a23815adff0c5525c44229d9ed351ceea2cdeaffa909d37  playwright.classroom.config.ts
+          8cfb8034129d1f8b4fc8f7532018df73c414ec7799618b70212ab3898be16ed6  classroom-tests/classroom-display.spec.ts
+          SUMS
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - name: Unit tests (Vitest, incl. spec KATs)
+        if: '!inputs.classroom_release'
         run: npm test
+      - name: AES vectors and workflow permission controls
+        if: inputs.classroom_release
+        run: npm test -- src/aes/aes.test.ts src/workflow-permissions.test.ts
       - name: Build (typecheck gates the build)
         run: npm run build
       - name: Bundle-size budget
         run: npm run size
       - name: Install Playwright browser
+        if: '!inputs.classroom_release'
         run: npx playwright install --with-deps chromium
       - name: E2E + accessibility gate (axe-core, WCAG A/AA, both themes)
+        if: '!inputs.classroom_release'
         run: npm run test:a11y
       - name: Upload Playwright report on failure
         if: failure()
@@ -47,3 +75,9 @@ jobs:
             playwright-report
             test-results
           retention-days: 7
+      - name: Install Chromium for the classroom check
+        if: inputs.classroom_release
+        run: npx playwright install --with-deps chromium
+      - name: Classroom result-state fixtures and axe
+        if: inputs.classroom_release
+        run: npx --no-install playwright test -c playwright.classroom.config.ts

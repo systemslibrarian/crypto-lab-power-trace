@@ -92,26 +92,26 @@ traces (`src/attack/dpa.ts`):
 Δ(k, t) = mean{ T_i(t) : D_i(k) = 1 } − mean{ T_i(t) : D_i(k) = 0 }
 ```
 
-For the correct guess a spike appears at the leak sample; for wrong guesses the
-partition is effectively random and the means cancel. DPA works but needs many
-more traces than CPA, because a one-bit difference-of-means discards most of the
-signal the full Hamming-weight model in CPA keeps. The lab demonstrates this
-ordering empirically (`minTracesToRecover` in `src/attack/dpa.ts`).
+Competing partitions may also show a difference of means. In this exhibit the
+two statistics are compared on the same synthetic measurements. The result
+depends on the partition, leakage model, noise, and sampled checkpoints.
 
 ## 5. Trace-count economics
 
-The standard error of an estimated correlation falls as ≈ `1/√N`, so the peak of
-the best *wrong* guess shrinks like `1/√N` while the correct peak converges to its
-model ceiling. Recovery happens once the correct peak clears the wrong-guess band.
-Since the correct-guess correlation under additive noise scales as
+Under suitable sampling assumptions, fluctuations in a correlation estimate
+shrink on the order of `1/√N`. The estimate is centered on the corresponding
+population correlation, which can be nonzero for a competing prediction.
+For additive noise independent of the signal, the model attenuates correlation
+according to
 
 ```
 ρ ≈ ρ_0 / sqrt(1 + σ² / var_signal)
 ```
 
-the traces needed to recover grow roughly as `σ²` (double the noise ≈ 4× the
-traces). Exhibit 3 measures this directly. Noise raises the attacker's cost; it
-does not close the channel.
+where the signal variance and ideal correlation describe the configured model.
+Exhibit 3 reports the first sampled rank-one checkpoint, or no observed success
+through the cap. The sweep alone establishes neither a precise minimum nor a
+general trace-count law. See [Brier, Clavier and Olivier, §§2–4](https://doi.org/10.1007/978-3-540-28632-5_2).
 
 ## 6. Trace alignment (resync)
 

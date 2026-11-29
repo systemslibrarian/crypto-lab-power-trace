@@ -90,9 +90,10 @@ function intro(): HTMLElement {
 /* SPA — the free win                                                    */
 /* ===================================================================== */
 
-function spaSection(): HTMLElement {
+export function spaSection(): HTMLElement {
   const BASE = 3n;
   const MOD = 3233n;
+  const awaitingRun = "No trace for the current exponent. Run the exhibit to render one.";
   const input = el("input", {
     type: "text",
     id: "spa-exp",
@@ -107,13 +108,23 @@ function spaSection(): HTMLElement {
   const table = el("div", { id: "spa-table" });
   const redraw = bindChart(canvas, 150);
 
+  function clearResult(message: string): void {
+    redraw(() => {});
+    setAria(canvas, awaitingRun);
+    bitRow.replaceChildren();
+    table.replaceChildren();
+    status.textContent = message;
+  }
+
   function run(): void {
     let exp: bigint;
     try {
-      exp = BigInt(input.value.trim());
+      const entered = input.value.trim();
+      if (!entered) throw new Error();
+      exp = BigInt(entered);
       if (exp < 0n) throw new Error();
     } catch {
-      status.textContent = "Enter a non-negative integer (decimal, 0x…, or 0b…).";
+      clearResult("Enter a non-negative integer (decimal, 0x…, or 0b…).");
       return;
     }
     const trace = spaExponentiate(BASE, exp, MOD);
@@ -165,6 +176,7 @@ function spaSection(): HTMLElement {
     );
   }
 
+  input.addEventListener("input", () => clearResult(awaitingRun));
   runBtn.addEventListener("click", run);
   queueMicrotask(run);
 
@@ -201,7 +213,7 @@ function spaSection(): HTMLElement {
 /* CPA — the headline                                                    */
 /* ===================================================================== */
 
-function cpaSection(): HTMLElement {
+export function cpaSection(): HTMLElement {
   const traceSlider = rangeInput("cpa-traces", 10, MAX_TRACES, 10, 400);
   const noiseSlider = rangeInput("cpa-noise", 5, 120, 5, 30); // /10 -> 0.5..12.0
   // No `aria-label`. The visible `<label for="cpa-seed">` reads "Trace seed
@@ -283,7 +295,7 @@ function cpaSection(): HTMLElement {
     drawSep((ctx, w, h, c) => drawSeparation(ctx, w, h, c, sep));
     setAria(
       sepCanvas,
-      `Correlation of the correct key byte versus the best wrong guess as traces climb to ${n}. The gap widens with more traces.`,
+      `Correlation of the configured byte versus the strongest competing guess at sampled counts through ${n} traces.`,
     );
 
     // Indicator 1 — the cryptographic result (factual, never "green success").
@@ -302,16 +314,16 @@ function cpaSection(): HTMLElement {
       el("p", { class: "ind-value" }, [isRecovered ? "⚠ Key byte leaked" : "Not yet recovered"]),
       el("p", { class: "ind-sub" }, [
         isRecovered
-          ? `Byte 0 of the AES-128 key recovered as ${hex(KEY_BYTE)} from simulated power traces, at ${n} traces. In AES-128 the first round key is the cipher key, so this is a real encryption-key byte — not a MAC or authentication key. The maths is intact; the leak is in the hardware model, not the algorithm.`
-          : `Best guess ${hex(res.best)} ranks #${rank} of 256 at ${n} traces (correlation ${fmt(res.scores[res.best], 2)}). Drag traces up or noise down and watch the true byte separate.`,
+          ? `Byte 0 of the configured AES-128 cipher key ranked first at ${n} simulated power traces. The cipher key supplies the initial AddRoundKey. AES uses the next expanded words in the first numbered round. This is a result from the configured leakage model.`
+          : `The top guess is ${hex(res.best)} (peak absolute correlation ${fmt(res.scores[res.best], 2)}). The configured byte ranks #${rank} of 256 at ${n} traces.`,
       ]),
     );
 
     recovered.replaceChildren(
       el("span", { class: "muted" }, ["Recovered byte 0:"]),
-      el("span", { class: `byte-box ${isRecovered ? "leaked" : "pending"}` }, [isRecovered ? hex(KEY_BYTE) : hex(res.best)]),
+      el("span", { class: `byte-box ${isRecovered ? "leaked" : "pending"}` }, [isRecovered ? hex(KEY_BYTE) : "—"]),
       el("span", { class: "stat-line muted" }, [
-        `rank #${rank} of 256 · peak r = ${fmt(res.scores[res.best], 3)} · ${n} traces`,
+        `configured byte rank #${rank} of 256 · top guess peak |r| = ${fmt(res.scores[res.best], 3)} · ${n} traces`,
       ]),
     );
 
@@ -383,7 +395,7 @@ function cpaSection(): HTMLElement {
       settings: { traces: Number(traceSlider.value), noise: Number(noiseSlider.value) / 10, seed: currentSeed() },
       target: { key_byte_index: 0, true_byte_hex: hex(KEY_BYTE) },
       result: {
-        recovered_byte_hex: hex(lastRes.best),
+        recovered_byte_hex: lastRes.best === KEY_BYTE ? hex(KEY_BYTE) : null,
         recovered: lastRes.best === KEY_BYTE,
         true_byte_rank: lastRes.ranking.indexOf(KEY_BYTE) + 1,
         peak_correlation: Number(lastRes.scores[lastRes.best].toFixed(6)),
@@ -411,7 +423,7 @@ function cpaSection(): HTMLElement {
     el("p", { class: "note" }, [
       "For each of the 256 possible values of key byte 0, predict the leakage ",
       el("code", {}, ["HW(SBox(p ⊕ k))"]),
-      " for every trace and correlate that prediction against the measured power. The wrong 255 predict the wrong intermediate and stay in the noise. The one correct guess predicts the real intermediate and spikes. ",
+      " for every trace and correlate that prediction against the simulated power. Competing predictions can also correlate with the signal. The ranking depends on the configured leakage model, the noise, and the sampled traces. ",
       el("strong", {}, ["Drag the sliders"]),
       " and watch the true byte separate.",
     ]),
@@ -464,7 +476,7 @@ function cpaSection(): HTMLElement {
 /* Noise economics — the √N / σ² cost                                    */
 /* ===================================================================== */
 
-function noiseSection(): HTMLElement {
+export function noiseSection(): HTMLElement {
   const runBtn = el("button", { id: "noise-run", type: "button" }, ["Sweep the noise floor"]);
   const canvas = el("canvas", { id: "noise-canvas", role: "img", "aria-label": "Traces needed to recover versus measurement noise (press the button to run)" }) as HTMLCanvasElement;
   const status = statusRegion("noise-status");
@@ -482,27 +494,27 @@ function noiseSection(): HTMLElement {
     redraw((ctx, w, h, c) => drawNoiseCurve(ctx, w, h, c, points));
     setAria(
       canvas,
-      "Traces needed to recover the key byte versus measurement noise: the count grows steeply with noise, roughly as the square of sigma.",
+      "First sampled rank-one checkpoint by noise level in the configured simulation. Some settings may have no observed success.",
     );
 
     const shown = points.filter((p) => p.traces !== null);
     const first = shown[0];
     const last = shown[shown.length - 1];
-    status.textContent =
-      `Raising the noise never closed the channel — it only raised the price. At σ = ${first.noise} the key byte fell in ${first.traces} traces; ` +
-      `at σ = ${last.noise} it took ${last.traces}. Roughly, traces-to-recover grows with σ² (double the noise ≈ 4× the traces), so the attacker's cost scales with noise but the leak stays.`;
+    status.textContent = first && last
+      ? `In this simulation, ${shown.length} of ${points.length} noise settings reached rank one at a sampled checkpoint. Among those settings, σ = ${first.noise} first did so at ${first.traces} traces and σ = ${last.noise} at ${last.traces}. The table reports each tested setting separately.`
+      : `No tested setting reached rank one at a sampled checkpoint through ${MAX_TRACES} traces.`;
 
     table.replaceChildren(
       el("details", { class: "data" }, [
         el("summary", {}, ["Traces-to-recover vs noise (table)"]),
         el("div", { class: "tablewrap", role: "region", tabindex: "0", "aria-label": "Noise cost table" }, [
           el("table", {}, [
-            el("thead", {}, [el("tr", {}, [th("Noise σ"), th("Traces to recover")])]),
+            el("thead", {}, [el("tr", {}, [th("Noise σ"), th("First sampled rank-one checkpoint")])]),
             el(
               "tbody",
               {},
               points.map((p) =>
-                el("tr", {}, [el("th", { scope: "row" }, [String(p.noise)]), td(p.traces === null ? `> ${MAX_TRACES}` : String(p.traces))]),
+                el("tr", {}, [el("th", { scope: "row" }, [String(p.noise)]), td(p.traces === null ? `None observed through ${MAX_TRACES}` : String(p.traces))]),
               ),
             ),
           ]),
@@ -515,12 +527,12 @@ function noiseSection(): HTMLElement {
 
   return el("section", { class: "panel" }, [
     el("span", { class: "step" }, ["Exhibit 3 — the economics of noise"]),
-    el("h2", {}, ["Noise doesn't stop the attack. It sets the price."]),
+    el("h2", {}, ["How noise changes this simulation"]),
     el("p", { class: "note" }, [
-      "The correlation of a wrong guess falls as roughly 1/√N with the number of traces N, so to lift a weaker signal above the noise you need proportionally more traces. Raising the measurement noise σ pushes the required trace count up (about σ²) — but the channel is still open. This is why real evaluations quote a trace budget, not a yes/no.",
+      "Sampling fluctuations can shrink roughly as 1/√N under suitable assumptions. A competing prediction can still have nonzero population correlation. The sweep uses fixed synthetic settings and tests a finite list of trace counts.",
     ]),
     el("div", { class: "btn-row" }, [runBtn]),
-    el("figure", {}, [el("figcaption", {}, ["Traces needed to recover vs noise σ"]), canvas]),
+    el("figure", {}, [el("figcaption", {}, ["First sampled rank-one checkpoint by noise level"]), canvas]),
     status,
     table,
   ]);
@@ -602,7 +614,7 @@ function misalignSection(): HTMLElement {
 /* DPA vs CPA — the history                                              */
 /* ===================================================================== */
 
-function dpaCpaSection(): HTMLElement {
+export function dpaCpaSection(): HTMLElement {
   const runBtn = el("button", { id: "dpacpa-run", type: "button" }, ["Race DPA against CPA"]);
   const dpaCanvas = el("canvas", { id: "dpacpa-dpa", role: "img", "aria-label": "DPA difference-of-means peaks per guess (press the button to run)" }) as HTMLCanvasElement;
   const cpaCanvas = el("canvas", { id: "dpacpa-cpa", role: "img", "aria-label": "CPA correlation peaks per guess (press the button to run)" }) as HTMLCanvasElement;
@@ -613,9 +625,9 @@ function dpaCpaSection(): HTMLElement {
   function run(): void {
     const ts = generateTraces({ numTraces: 8000, key: DEMO_KEY, noise: 3, seed: 909 });
     const cps = [50, 100, 200, 400, 800, 1600, 3200, 6400, 8000];
-    const cpaMin = minTracesToRecover("cpa", ts, cps) ?? 8000;
-    const dpaMin = minTracesToRecover("dpa", ts, cps, 0) ?? 8000;
-    const contrast = Math.min(8000, Math.max(cpaMin * 2, 200));
+    const cpaFirst = minTracesToRecover("cpa", ts, cps);
+    const dpaFirst = minTracesToRecover("dpa", ts, cps, 0);
+    const contrast = cpaFirst === null ? 8000 : Math.min(8000, Math.max(cpaFirst * 2, 200));
 
     const dpaRes = dpaAttack(ts, { bit: 0, numTraces: contrast });
     const cpaRes = cpaAttack(ts, contrast);
@@ -627,20 +639,22 @@ function dpaCpaSection(): HTMLElement {
     setAria(dpaCanvas, `DPA difference-of-means peaks per guess at ${contrast} traces; true byte ${dpaOk ? "recovered" : "not yet separated"}.`);
     setAria(cpaCanvas, `CPA correlation peaks per guess at ${contrast} traces; true byte ${cpaOk ? "recovered" : "not yet separated"}.`);
 
+    const describeCheckpoint = (first: number | null): string => first === null
+      ? "no rank-one result observed through the 8,000-trace cap"
+      : `first sampled rank-one result at ${first} traces`;
     status.textContent =
-      `Same measurements, two statistics. DPA (Kocher–Jaffe–Jun, 1999) first ranked the key byte #1 at ${dpaMin} traces; ` +
-      `CPA (Brier–Clavier–Olivier, 2004) needed only ${cpaMin} — about ${fmt(dpaMin / cpaMin, 1)}× fewer. At the ${contrast}-trace snapshot above, ` +
-      `CPA has ${cpaOk ? "already recovered" : "not yet recovered"} the byte and DPA has ${dpaOk ? "also recovered" : "not yet recovered"} it. ` +
-      `DPA came first and is why this field exists; CPA's Hamming-weight model simply wrings more out of each trace.`;
+      `On these simulated measurements, DPA (Kocher–Jaffe–Jun, 1999) shows ${describeCheckpoint(dpaFirst)}. ` +
+      `CPA (Brier–Clavier–Olivier, 2004) shows ${describeCheckpoint(cpaFirst)}. At the ${contrast}-trace snapshot, ` +
+      `the configured byte ${cpaOk ? "ranks first" : "does not rank first"} for CPA and ${dpaOk ? "ranks first" : "does not rank first"} for DPA.`;
   }
 
   runBtn.addEventListener("click", run);
 
   return el("section", { class: "panel" }, [
     el("span", { class: "step" }, ["Exhibit 5 — DPA vs CPA"]),
-    el("h2", {}, ["The original attack, and the one that replaced it"]),
+    el("h2", {}, ["Two statistics on the same measurements"]),
     el("p", { class: "note" }, [
-      "Before correlation, Kocher's Differential Power Analysis partitioned traces by a single predicted bit and subtracted the two average traces; a spike appeared for the correct guess. It works — it just needs many more traces than CPA, which correlates a full Hamming-weight model. Watch both on the same measurements.",
+      "This comparison uses a single-bit difference of means and a Hamming-weight correlation on the same synthetic sample. The checkpoint counts describe this configured comparison.",
     ]),
     el("div", { class: "btn-row" }, [runBtn]),
     el("figure", {}, [el("figcaption", {}, ["DPA — difference of means (1999)"]), dpaCanvas]),

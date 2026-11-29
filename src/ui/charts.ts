@@ -115,7 +115,7 @@ export function drawSeparation(
   ctx.fillText("traces (log scale)", w / 2 - 44, h - 2);
 }
 
-/** Cost curve: traces needed to recover vs measurement noise (∝ σ²). */
+/** Sampled rank-one checkpoints, with unobserved results marked at the cap. */
 export function drawNoiseCurve(
   ctx: CanvasRenderingContext2D,
   w: number,
@@ -132,12 +132,18 @@ export function drawNoiseCurve(
   ctx.strokeStyle = c.accentText;
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  points.forEach((p, i) => {
+  let connect = false;
+  for (const p of points) {
+    if (p.traces === null) {
+      connect = false;
+      continue;
+    }
     const X = plot.px(p.noise);
-    const Y = plot.py(p.traces ?? cap);
-    if (i === 0) ctx.moveTo(X, Y);
-    else ctx.lineTo(X, Y);
-  });
+    const Y = plot.py(p.traces);
+    if (connect) ctx.lineTo(X, Y);
+    else ctx.moveTo(X, Y);
+    connect = true;
+  }
   ctx.stroke();
   for (const p of points) {
     ctx.fillStyle = p.traces === null ? c.danger : c.accentText;
@@ -151,7 +157,7 @@ export function drawNoiseCurve(
   ctx.save();
   ctx.translate(12, h / 2 + 30);
   ctx.rotate(-Math.PI / 2);
-  ctx.fillText("traces to recover", 0, 0);
+  ctx.fillText("sampled checkpoint", 0, 0);
   ctx.restore();
 }
 
