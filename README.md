@@ -60,7 +60,9 @@ is to show *why the class of attack works*, not to break any specific hardware.
    not built.**
 7. **Bring your own traces** — the same real CPA runs on any traces in a documented CSV
    format (plaintext byte + power samples per row). Download the example CSV or drop in your
-   own capture (e.g. exported from ChipWhisperer). What transfers is stated plainly.
+   own capture (e.g. exported from ChipWhisperer). For an optional header, use
+   `plaintext_byte` as the first column name and name every sample column. Choosing a
+   new file clears the preceding chart and result, including when the new file is rejected.
 8. **Cache-line model (different channel)** — enter a known plaintext byte. An idealized
    secret-dependent 4-byte-entry T-table lookup in a hypothetical 64-byte cache line
    reveals one line, narrowing a single key byte to **16**, not one, possibilities.

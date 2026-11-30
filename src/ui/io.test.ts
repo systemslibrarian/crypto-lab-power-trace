@@ -68,12 +68,19 @@ describe("CSV trace import", () => {
   });
 
   it("does not mistake a malformed first data row for a header", () => {
-    // `Number("0x1G")` is NaN, so the old header sniff swallowed this row and
-    // reported nothing. It is a bad data row and must be named as one.
-    expect(() => parseTracesCsv("0x1G,1,2\n9,3,4\n10,5,6\n")).toThrow(/Row 1: plaintext byte must be/);
-    // A real header still skips: it names its sample columns too.
+    for (const firstRow of ["0x1G,1,2", "0x1G,,2", "3.7,,2", ",,2"]) {
+      expect(() => parseTracesCsv(`${firstRow}\n9,3,4\n10,5,6\n`))
+        .toThrow(/Row 1: plaintext byte must be/);
+    }
     const ok = parseTracesCsv("plaintext_byte,s0,s1\n9,3,4\n10,5,6\n");
     expect(ok.traces.length).toBe(2);
+  });
+
+  it("requires the explicit header to name every column used by the data", () => {
+    expect(() => parseTracesCsv("plaintext_byte,,s1\n9,3,4\n10,5,6\n"))
+      .toThrow(/name each sample column/);
+    expect(() => parseTracesCsv("plaintext_byte,s0\n9,3,4\n10,5,6\n"))
+      .toThrow(/Row 1: expected 1 samples, got 2/);
   });
 
   it("still accepts fractional and signed sample readings", () => {

@@ -62,8 +62,8 @@ function parseByteToken(cell: string): number | null {
 /**
  * Parse a trace CSV. Format: one trace per row, first column the plaintext byte
  * (decimal or 0x-hex), remaining columns the power samples. An optional header
- * row is auto-detected and skipped. Throws with a clear message naming the row
- * on malformed input.
+ * starts with plaintext_byte and names every sample column. Throws with a
+ * clear message naming the row on malformed input.
  *
  * Samples are real-valued, so `1.5` and `0.1` are ordinary readings. A sample
  * cell that is empty or blank is *not* one: `Number("")` is 0, so accepting it
@@ -77,21 +77,20 @@ export function parseTracesCsv(text: string): ImportedTraces {
     .filter((l) => l.length > 0);
   if (lines.length === 0) throw new Error("The file is empty.");
 
-  // Detect a header row. The first cell not being a byte token is not enough on
-  // its own: `0x1G,1,2` is a malformed data row, and skipping it as a "header"
-  // would drop it silently. A real header names its sample columns too, so
-  // require a second non-numeric cell before treating the row as one.
+  // Require the format's explicit header marker so malformed data can never
+  // disappear just because the first label and a sample both fail validation.
   const firstCells = lines[0].split(",").map((c) => c.trim());
-  const looksHeader =
-    firstCells.length > 0 &&
-    parseByteToken(firstCells[0]) === null &&
-    firstCells.slice(1).some((c) => c === "" || !Number.isFinite(Number(c)));
-  const dataLines = looksHeader ? lines.slice(1) : lines;
+  const hasHeader = firstCells[0].toLowerCase() === "plaintext_byte";
+  const sampleNames = hasHeader ? firstCells.slice(1) : [];
+  if (hasHeader && (sampleNames.length === 0 || sampleNames.some((name) => !name))) {
+    throw new Error("The plaintext_byte header must name each sample column.");
+  }
+  const dataLines = hasHeader ? lines.slice(1) : lines;
   if (dataLines.length === 0) throw new Error("No data rows found (only a header).");
 
   const plaintext: number[] = [];
   const traces: Float64Array[] = [];
-  let numSamples = -1;
+  let numSamples = hasHeader ? sampleNames.length : -1;
 
   dataLines.forEach((line, i) => {
     const cells = line.split(",").map((c) => c.trim());

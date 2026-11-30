@@ -89,3 +89,47 @@ test("a competing guess and capped comparisons stay unresolved", async ({ page }
   await page.locator("#dpacpa-run").click();
   await expect(page.locator("#dpacpa-status")).toContainText("no rank-one result observed through the 8,000-trace cap");
 });
+
+test("switching trace files retires the displayed result and any delayed read", async ({ page }) => {
+  await page.addInitScript(() => {
+    const readText = File.prototype.text;
+    File.prototype.text = async function () {
+      if (this.name === "delayed.csv") {
+        document.documentElement.dataset.delayedRead = "started";
+        await new Promise<void>((resolve) => {
+          window.addEventListener("release-test-file", () => resolve(), { once: true });
+        });
+      }
+      const content = await readText.call(this);
+      if (this.name === "delayed.csv") {
+        setTimeout(() => { document.documentElement.dataset.delayedRead = "finished"; });
+      }
+      return content;
+    };
+  });
+  await mountFixture(page, ["importSection"]);
+  const input = page.locator("#import-file");
+  const summary = page.locator("#import-recovered");
+  const chart = page.locator("#import-canvas");
+  const upload = (name: string, content: string) => input.setInputFiles({
+    name, mimeType: "text/csv", buffer: Buffer.from(content),
+  });
+  const valid = "plaintext_byte,s0,s1\n9,3,4\n10,5,6\n";
+  await upload("example.csv", valid);
+  await expect(summary).toContainText("Top candidate");
+
+  await upload("delayed.csv", valid);
+  await expect(page.locator("html")).toHaveAttribute("data-delayed-read", "started");
+  await expect(summary).toBeEmpty();
+  await expect(chart).toHaveAttribute("aria-label", "No result for the current trace file.");
+  await upload("bad.csv", "0x1G,,2\n9,3,4\n10,5,6\n");
+  await expect(page.locator("#import-status")).toContainText("Row 1: plaintext byte must be");
+  await page.evaluate(() => window.dispatchEvent(new Event("release-test-file")));
+  await expect(page.locator("html")).toHaveAttribute("data-delayed-read", "finished");
+  await expect(page.locator("#import-status")).toContainText("Could not read that file");
+  await expect(summary).toBeEmpty();
+  await expect(chart).toHaveAttribute("aria-label", "No result for the current trace file.");
+  const scan = await new AxeBuilder({ page }).include("main")
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(scan.violations).toEqual([]);
+});

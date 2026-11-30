@@ -770,7 +770,7 @@ function countermeasuresSection(): HTMLElement {
 /* Bring your own traces — the bench bridge                              */
 /* ===================================================================== */
 
-function importSection(): HTMLElement {
+export function importSection(): HTMLElement {
   // No `aria-label`, for the SC 2.5.3 reason spelled out on `#cpa-seed`: the
   // visible label is "Trace CSV to attack" and the override read "CSV file of
   // power traces to attack", which does not contain it.
@@ -780,14 +780,18 @@ function importSection(): HTMLElement {
     accept: ".csv,text/csv",
   }) as HTMLInputElement;
   const exampleBtn = el("button", { id: "import-example", type: "button", class: "secondary" }, ["Download example CSV"]);
-  const canvas = el("canvas", { id: "import-canvas", role: "img", "aria-label": "CPA on imported traces (load a CSV to run)" }) as HTMLCanvasElement;
+  const idleDescription = "No result for the current trace file.";
+  const canvas = el("canvas", { id: "import-canvas", role: "img", "aria-label": idleDescription }) as HTMLCanvasElement;
   const recovered = el("div", { class: "recovered", id: "import-recovered" });
   const status = statusRegion("import-status");
   const redraw = bindChart(canvas, 220);
+  let fileSelection = 0;
 
-  async function handleFile(file: File): Promise<void> {
+  async function handleFile(file: File, selection: number): Promise<void> {
     try {
-      const { plaintextByte, traces, numSamples } = parseTracesCsv(await file.text());
+      const source = await file.text();
+      if (selection !== fileSelection) return;
+      const { plaintextByte, traces, numSamples } = parseTracesCsv(source);
       const res = cpaFromArrays(plaintextByte, traces, numSamples);
       // We cannot verify the key for imported data, so the winner is the top
       // CANDIDATE (amber), never asserted as "recovered".
@@ -802,13 +806,19 @@ function importSection(): HTMLElement {
         `Ran the identical real Pearson-correlation CPA on ${traces.length} imported traces (${numSamples} samples each). ` +
         `Top candidate for the target key byte: ${hex(res.best)}. Only the traces changed — the attack code is the same one used above.`;
     } catch (e) {
+      if (selection !== fileSelection) return;
       status.textContent = `Could not read that file: ${(e as Error).message} Expected: one trace per row — plaintext byte, then the power samples.`;
     }
   }
 
   fileInput.addEventListener("change", () => {
+    const selection = ++fileSelection;
     const f = fileInput.files?.[0];
-    if (f) void handleFile(f);
+    redraw(() => {});
+    setAria(canvas, idleDescription);
+    recovered.replaceChildren();
+    status.textContent = f ? "Reading the selected trace file…" : "Choose a trace CSV.";
+    if (f) void handleFile(f, selection);
   });
   exampleBtn.addEventListener("click", () => {
     const ts = generateTraces({ numTraces: 400, key: DEMO_KEY, noise: 3, seed: 2025 });
@@ -825,7 +835,7 @@ function importSection(): HTMLElement {
       el("a", { href: "https://www.newae.com/chipwhisperer" }, ["ChipWhisperer"]),
       " to CSV and drop it in: ",
       el("strong", {}, ["one trace per row — the plaintext byte first, then the power samples"]),
-      " (an optional header row is fine). The same Pearson-correlation CPA runs on it unchanged.",
+      ". If you include a header, start it with plaintext_byte and name every sample column. The same Pearson-correlation CPA runs on it unchanged.",
     ]),
     el("div", { class: "controls" }, [
       el("div", { class: "control-row" }, [
