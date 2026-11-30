@@ -44,6 +44,46 @@ describe("CSV trace import", () => {
     expect(() => parseTracesCsv("")).toThrow(/empty/);
   });
 
+  // A silently repaired label or sample is a measurement the capture never
+  // made. Every one of these used to be accepted: 3.7 as 3, 0x1G as 1,
+  // 0x12xyz as 18, 1e2 as 100, an empty label as byte 0, and an empty or
+  // blank sample as a measured 0.0.
+  it("refuses a plaintext label that is not a complete byte token", () => {
+    const H = "plaintext_byte,s0,s1\n9,3,4\n10,5,6\n";
+    for (const bad of ["3.7", "0x1G", "0x12xyz", "1e2", "", " ", "-1", "0x", "+7", "0b11"]) {
+      expect(() => parseTracesCsv(`${H}${bad},1,2\n`), `label "${bad}"`).toThrow(/plaintext byte must be/);
+    }
+  });
+
+  it("refuses an empty or blank sample instead of recording a measured zero", () => {
+    const H = "plaintext_byte,s0,s1\n9,3,4\n10,5,6\n";
+    expect(() => parseTracesCsv(`${H}9,,2\n`)).toThrow(/missing measurement is not a measured zero/);
+    expect(() => parseTracesCsv(`${H}9,   ,2\n`)).toThrow(/missing measurement is not a measured zero/);
+  });
+
+  it("names the offending row and sample", () => {
+    const H = "plaintext_byte,s0,s1\n9,3,4\n10,5,6\n";
+    expect(() => parseTracesCsv(`${H}3.7,1,2\n`)).toThrow(/Row 3:/);
+    expect(() => parseTracesCsv(`${H}9,1,\n`)).toThrow(/Row 3, sample 2:/);
+  });
+
+  it("does not mistake a malformed first data row for a header", () => {
+    // `Number("0x1G")` is NaN, so the old header sniff swallowed this row and
+    // reported nothing. It is a bad data row and must be named as one.
+    expect(() => parseTracesCsv("0x1G,1,2\n9,3,4\n10,5,6\n")).toThrow(/Row 1: plaintext byte must be/);
+    // A real header still skips: it names its sample columns too.
+    const ok = parseTracesCsv("plaintext_byte,s0,s1\n9,3,4\n10,5,6\n");
+    expect(ok.traces.length).toBe(2);
+  });
+
+  it("still accepts fractional and signed sample readings", () => {
+    // Samples are real-valued measurements; only the label is a byte.
+    const t = parseTracesCsv("plaintext_byte,s0,s1\n9,1.5,-0.25\n0x0A,3e-2,4\n");
+    expect(Array.from(t.plaintextByte)).toEqual([9, 10]);
+    expect(Array.from(t.traces[0])).toEqual([1.5, -0.25]);
+    expect(t.traces[1][0]).toBeCloseTo(0.03, 10);
+  });
+
   it("re-imports its own exampleCsv losslessly (byte values)", () => {
     const pt = [17, 42, 200];
     const traces = [Float64Array.from([1, 2, 3]), Float64Array.from([4, 5, 6]), Float64Array.from([7, 8, 9])];

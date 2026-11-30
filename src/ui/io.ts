@@ -45,9 +45,30 @@ export interface ImportedTraces {
 }
 
 /**
+ * A plaintext-byte label is a *complete* integer token: decimal digits, or a
+ * 0x-prefixed hex literal. Anything else is refused rather than silently
+ * repaired, because every repair invents a measurement the file never made:
+ * `3.7` truncated to 3, `0x1G` cut short to 1, `0x12xyz` to 18, `1e2` to 100,
+ * and an empty cell defaulted to byte 0.
+ */
+function parseByteToken(cell: string): number | null {
+  const dec = /^[0-9]+$/.test(cell);
+  const hex = /^0[xX][0-9a-fA-F]+$/.test(cell);
+  if (!dec && !hex) return null;
+  const n = dec ? Number(cell) : parseInt(cell, 16);
+  return Number.isSafeInteger(n) ? n : null;
+}
+
+/**
  * Parse a trace CSV. Format: one trace per row, first column the plaintext byte
  * (decimal or 0x-hex), remaining columns the power samples. An optional header
- * row is auto-detected and skipped. Throws with a clear message on malformed input.
+ * row is auto-detected and skipped. Throws with a clear message naming the row
+ * on malformed input.
+ *
+ * Samples are real-valued, so `1.5` and `0.1` are ordinary readings. A sample
+ * cell that is empty or blank is *not* one: `Number("")` is 0, so accepting it
+ * would record a missing measurement as a measured zero. Those are different
+ * claims about the capture and the file has to say which it means.
  */
 export function parseTracesCsv(text: string): ImportedTraces {
   const lines = text
@@ -56,9 +77,15 @@ export function parseTracesCsv(text: string): ImportedTraces {
     .filter((l) => l.length > 0);
   if (lines.length === 0) throw new Error("The file is empty.");
 
-  // Detect a header row: first cell of first line is not a number.
-  const firstCells = lines[0].split(",");
-  const looksHeader = firstCells.length > 0 && Number.isNaN(Number(firstCells[0].trim()));
+  // Detect a header row. The first cell not being a byte token is not enough on
+  // its own: `0x1G,1,2` is a malformed data row, and skipping it as a "header"
+  // would drop it silently. A real header names its sample columns too, so
+  // require a second non-numeric cell before treating the row as one.
+  const firstCells = lines[0].split(",").map((c) => c.trim());
+  const looksHeader =
+    firstCells.length > 0 &&
+    parseByteToken(firstCells[0]) === null &&
+    firstCells.slice(1).some((c) => c === "" || !Number.isFinite(Number(c)));
   const dataLines = looksHeader ? lines.slice(1) : lines;
   if (dataLines.length === 0) throw new Error("No data rows found (only a header).");
 
@@ -69,13 +96,24 @@ export function parseTracesCsv(text: string): ImportedTraces {
   dataLines.forEach((line, i) => {
     const cells = line.split(",").map((c) => c.trim());
     if (cells.length < 2) throw new Error(`Row ${i + 1}: need a plaintext byte plus at least one sample.`);
-    const pt = cells[0].startsWith("0x") || cells[0].startsWith("0X") ? parseInt(cells[0], 16) : Number(cells[0]);
-    if (!Number.isFinite(pt) || pt < 0 || pt > 255) throw new Error(`Row ${i + 1}: plaintext byte must be 0–255.`);
-    const samples = cells.slice(1).map((c) => Number(c));
-    if (samples.some((v) => !Number.isFinite(v))) throw new Error(`Row ${i + 1}: a sample is not a number.`);
+    const pt = parseByteToken(cells[0]);
+    if (pt === null)
+      throw new Error(
+        `Row ${i + 1}: plaintext byte must be a whole number (e.g. 10) or a hex byte (e.g. 0x0A); got "${cells[0]}".`,
+      );
+    if (pt > 255) throw new Error(`Row ${i + 1}: plaintext byte must be 0–255.`);
+    const samples = cells.slice(1).map((c, j) => {
+      if (c === "")
+        throw new Error(
+          `Row ${i + 1}, sample ${j + 1}: the field is empty. A missing measurement is not a measured zero — supply the value or drop the row.`,
+        );
+      const v = Number(c);
+      if (!Number.isFinite(v)) throw new Error(`Row ${i + 1}, sample ${j + 1}: a sample is not a number ("${c}").`);
+      return v;
+    });
     if (numSamples === -1) numSamples = samples.length;
     else if (samples.length !== numSamples) throw new Error(`Row ${i + 1}: expected ${numSamples} samples, got ${samples.length}.`);
-    plaintext.push(pt & 0xff);
+    plaintext.push(pt); // already validated to 0–255; no masking, which would hide a bad label
     traces.push(Float64Array.from(samples));
   });
 
