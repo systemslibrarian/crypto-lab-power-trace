@@ -14,11 +14,6 @@ name: Gate
 
 on:
   workflow_call:
-    inputs:
-      classroom_release:
-        type: boolean
-        default: false
-
 permissions:
   contents: read
 
@@ -30,40 +25,20 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - name: Verify the reviewed source
-        if: inputs.classroom_release
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 'c4139e3c27c402bdffaf4189af73dcdef63995be'
-          changed=$(git diff --name-only HEAD^ HEAD -- . ':(exclude).github/workflows/deploy.yml' ':(exclude).github/workflows/gate.yml')
-          test "$changed" = "$(printf '%s\n' README.md classroom-tests/classroom-display.spec.ts src/ui/io.test.ts src/ui/io.ts src/ui/ui.ts)"
-          sha256sum --check <<'SUMS'
-          91da9fe1290b7b73774945986f3782c0bab973810e7f16753cc14d030056c4ea  README.md
-          f137e5920ee60279bc2200342eec3d96ee9a63865b6e806a5011b707dcd6a824  classroom-tests/classroom-display.spec.ts
-          351b2cfe48aa73dda028545e655407692ac42dc082d2a146943f2a49a87ad4ee  src/ui/io.test.ts
-          43c82a91621ec9878085e99c57b33ce6594fd3715f294ae579995a1450863080  src/ui/io.ts
-          ce27cfe69a17bd821103c9e2b39878405c3d2e3041a4db44b5f62e8c94cca92e  src/ui/ui.ts
-          SUMS
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - name: Unit tests (Vitest, incl. spec KATs)
-        if: '!inputs.classroom_release'
         run: npm test
-      - name: CSV validation, AES vectors and workflow permission controls
-        if: inputs.classroom_release
-        run: npm test -- src/ui/io.test.ts src/aes/aes.test.ts src/workflow-permissions.test.ts
       - name: Build (typecheck gates the build)
         run: npm run build
       - name: Bundle-size budget
         run: npm run size
       - name: Install Playwright browser
-        if: '!inputs.classroom_release'
         run: npx playwright install chromium
       - name: E2E + accessibility gate (axe-core, WCAG A/AA, both themes)
-        if: '!inputs.classroom_release'
         run: npm run test:a11y
       - name: Upload Playwright report on failure
         if: failure()
@@ -74,9 +49,3 @@ jobs:
             playwright-report
             test-results
           retention-days: 7
-      - name: Install Chromium for the classroom check
-        if: inputs.classroom_release
-        run: npx playwright install chromium
-      - name: Classroom result-state fixtures and axe
-        if: inputs.classroom_release
-        run: npx --no-install playwright test -c playwright.classroom.config.ts
