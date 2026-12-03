@@ -793,6 +793,13 @@ export function importSection(): HTMLElement {
       if (selection !== fileSelection) return;
       const { plaintextByte, traces, numSamples } = parseTracesCsv(source);
       const res = cpaFromArrays(plaintextByte, traces, numSamples);
+      const leadingScore = res.scores[res.best];
+      const nextScore = res.scores[res.ranking[1]];
+      if (!Number.isFinite(leadingScore) || leadingScore <= 0 || leadingScore - nextScore <= 1e-12) {
+        setAria(canvas, "Inconclusive: the imported traces did not identify a unique leading candidate.");
+        status.textContent = `Checked ${traces.length} traces (${numSamples} samples each). Inconclusive: the correlation scores did not identify a unique leading candidate.`;
+        return;
+      }
       // We cannot verify the key for imported data, so the winner is the top
       // CANDIDATE (amber), never asserted as "recovered".
       redraw((ctx, w, h, c) => drawGuessPlot(ctx, w, h, c, { scores: res.scores, trueByte: res.best, recovered: false }));
@@ -800,7 +807,7 @@ export function importSection(): HTMLElement {
       recovered.replaceChildren(
         el("span", { class: "muted" }, ["Top candidate byte:"]),
         el("span", { class: "byte-box pending" }, [hex(res.best)]),
-        el("span", { class: "stat-line muted" }, [`peak r = ${fmt(res.scores[res.best], 3)} · ${traces.length} traces · ${numSamples} samples`]),
+        el("span", { class: "stat-line muted" }, [`peak |r| = ${fmt(leadingScore, 3)} · ${traces.length} traces · ${numSamples} samples`]),
       );
       status.textContent =
         `Ran the identical real Pearson-correlation CPA on ${traces.length} imported traces (${numSamples} samples each). ` +

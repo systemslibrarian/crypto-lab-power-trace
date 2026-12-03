@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-async function mountFixture(page: import("@playwright/test").Page, sections: readonly string[]) {
+async function mountFixture(page: import("@playwright/test").Page, sections: readonly string[], topScores = [0.9, 0.8]) {
   // Use the production display with a supplied trace. The test exercises UI
   // state and accessibility independently of the other exhibit computations.
   await page.route("**/src/main.ts", route => route.fulfill({
@@ -25,8 +25,8 @@ async function mountFixture(page: import("@playwright/test").Page, sections: rea
     body: `
       export function cpaAttack() {
         const scores = new Float64Array(256);
-        scores[1] = 0.9;
-        scores[0x2b] = 0.8;
+        scores[1] = ${topScores[0]};
+        scores[0x2b] = ${topScores[1]};
         const ranking = [1, 0x2b, ...Array.from({length: 256}, (_, i) => i).filter(i => i !== 1 && i !== 0x2b)];
         return {scores, ranking, best: 1};
       }
@@ -46,6 +46,18 @@ async function mountFixture(page: import("@playwright/test").Page, sections: rea
     body: '<!doctype html><html lang="en"><title>Classroom display</title><main></main><script type="module" src="./src/main.ts"></script></html>',
   }));
   await page.goto("./classroom-fixture.html");
+}
+
+for (const [label, scores] of [["flat", [0, 0]], ["tied", [0.9, 0.9]]] as const) {
+  test(`an ${label === "flat" ? "all-zero" : "equal-leading"} score fixture yields no import candidate`, async ({ page }) => {
+    await mountFixture(page, ["importSection"], [...scores]);
+    await page.locator("#import-file").setInputFiles({
+      name: "measurements.csv", mimeType: "text/csv", buffer: Buffer.from("1,7\n2,7\n3,7\n"),
+    });
+    await expect(page.locator("#import-status")).toContainText("Inconclusive");
+    await expect(page.locator("#import-recovered")).toBeEmpty();
+    await expect(page.locator("#import-canvas")).toHaveAttribute("aria-label", /Inconclusive/);
+  });
 }
 
 test("editing an exponent clears the complete prior display", async ({ page }) => {
