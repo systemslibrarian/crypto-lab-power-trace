@@ -30,18 +30,6 @@ jobs:
       pages: read
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
-          persist-credentials: false
-      - name: Confirm approved Power Trace import evidence release
-        id: power-import-publication
-        run: |
-          set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]] &&              [[ "$(git rev-parse HEAD^)" == '7800aeb622481d0a7fb99879de2d094206ef8316' ]]; then
-            source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml" && $2 != ".github/workflows/gate.yml"' | sha256sum | cut -d ' ' -f 1)
-            test "$source" = '55672798780b6a021f9953bbc52f2622021b403a8c1768ec41fafb78964db4c9'
-            echo 'approved=true' >> "$GITHUB_OUTPUT"
-          fi
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -50,17 +38,6 @@ jobs:
       - name: Build (typecheck gates the build)
         run: npm run build
       - uses: actions/configure-pages@v6
-      - name: Verify the approved production build
-        if: steps.power-import-publication.outputs.approved == 'true'
-        run: |
-          set -euo pipefail
-          expected=$(mktemp)
-          cat > "$expected" <<'SHA256'
-          a57f5a2256e10f22641108bbffb7d48eefbd18b61feeb1c3af063fc09bb1c8f1  dist/assets/index-CIFkLxE-.js
-          03e15200063a88a8521413093156e3608b1463561818cef197efb5bcc903b641  dist/assets/index-D1M2peHF.css
-          438c44a1c9ade87d9645dc0fe485fa0aa3390b4d947e2cdeb131f957b5dff190  dist/index.html
-          SHA256
-          find dist -type f -print0 | sort -z | xargs -0 sha256sum | diff -u "$expected" -
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

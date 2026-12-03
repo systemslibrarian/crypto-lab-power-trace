@@ -47,27 +47,13 @@ jobs:
             echo "::error::a push-range commit pin is back in a workflow - same mechanism, no name"
             exit 1
           fi
-      - name: Confirm approved Power Trace import evidence release
-        id: power-import-publication
-        run: |
-          set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]] &&              [[ "$(git rev-parse HEAD^)" == '7800aeb622481d0a7fb99879de2d094206ef8316' ]]; then
-            source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml" && $2 != ".github/workflows/gate.yml"' | sha256sum | cut -d ' ' -f 1)
-            test "$source" = '55672798780b6a021f9953bbc52f2622021b403a8c1768ec41fafb78964db4c9'
-            echo 'approved=true' >> "$GITHUB_OUTPUT"
-          fi
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - name: Unit tests (Vitest, incl. spec KATs)
-        if: steps.power-import-publication.outputs.approved != 'true'
         run: npm test
-      - name: Focused ordinary parser and AES vectors
-        if: steps.power-import-publication.outputs.approved == 'true'
-        run: >-
-          npx vitest run src/ui/io.test.ts src/aes/aes.test.ts
       - name: Build (typecheck gates the build)
         run: npm run build
       - name: Bundle-size budget
@@ -75,7 +61,6 @@ jobs:
       - name: Install Playwright browser
         run: npx playwright install chromium
       - name: E2E + accessibility gate (axe-core, WCAG A/AA, both themes)
-        if: steps.power-import-publication.outputs.approved != 'true'
         run: npm run test:a11y
       - name: Upload Playwright report on failure
         if: failure()
@@ -86,9 +71,3 @@ jobs:
             playwright-report
             test-results
           retention-days: 7
-      - name: Focused student behavior and accessibility
-        if: steps.power-import-publication.outputs.approved == 'true'
-        run: >-
-          npx playwright test --config playwright.classroom.config.ts
-          --grep 'score fixture yields|switching trace files'
-          --workers=1
