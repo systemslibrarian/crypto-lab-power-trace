@@ -47,37 +47,20 @@ jobs:
             echo "::error::a push-range commit pin is back in a workflow - same mechanism, no name"
             exit 1
           fi
-      - name: Confirm approved SPDZ variance and MAC wording release
-        id: spdz-publication
-        run: |
-          set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 ]] &&
-             [[ "$(git rev-parse HEAD^)" == '81a0fc91a8445d276ae74229948223ae3aa4a5ca' ]]; then
-            source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml" && $2 != ".github/workflows/gate.yml"' | sha256sum | cut -d ' ' -f 1)
-            test "$source" = 'd2765015238b72b093607d774e297cad9fd4309f0e4d6717538308e832558aa1'
-            echo 'approved=true' >> "$GITHUB_OUTPUT"
-          fi
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - name: Unit tests (Vitest, incl. spec KATs)
-        if: steps.spdz-publication.outputs.approved != 'true'
         run: npm test
       - name: Build (typecheck gates the build)
         run: npm run build
       - name: Bundle-size budget
         run: npm run size
       - name: Install Playwright browser
-        run: |
-          if [[ "${{ steps.spdz-publication.outputs.approved }}" == true ]]; then
-            npx playwright install chromium
-          else
-            npx playwright install chromium
-          fi
+        run: npx playwright install chromium
       - name: E2E + accessibility gate (axe-core, WCAG A/AA, both themes)
-        if: steps.spdz-publication.outputs.approved != 'true'
         run: npm run test:a11y
       - name: Upload Playwright report on failure
         if: failure()
@@ -88,9 +71,3 @@ jobs:
             playwright-report
             test-results
           retention-days: 7
-
-      - name: Verify ordinary classroom behavior
-        if: steps.spdz-publication.outputs.approved == 'true'
-        run: |
-          npm test -- src/aes/aes.test.ts src/ui/io.test.ts
-          npx playwright test --config playwright.classroom.config.ts --workers=1
