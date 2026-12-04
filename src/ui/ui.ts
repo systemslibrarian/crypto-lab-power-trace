@@ -448,11 +448,11 @@ export function cpaSection(): HTMLElement {
       ]),
     ]),
     el("p", { class: "note" }, [
-      "Everything here is deterministic: the same seed, trace count, and noise reproduce the exact figure. Change the seed to draw a fresh independent trace set and confirm the result is not a fluke of one sample.",
+      "The same seed, trace count and noise reproduce the figure. Changing the seed gives another simulated sample so you can see how the ranking varies under the same model.",
     ]),
     el("div", { class: "btn-row" }, [runBtn]),
     el("figure", {}, [
-      el("figcaption", {}, ["Peak correlation per key-byte guess — one line spikes out of 256"]),
+      el("figcaption", {}, ["Peak correlation for each of the 256 key-byte guesses"]),
       canvas,
     ]),
     el("div", { class: "indicators two" }, [cipherInd, verdictInd]),
@@ -854,7 +854,7 @@ export function importSection(): HTMLElement {
     recovered,
     status,
     el("p", { class: "note caveat" }, [
-      "What transfers from this simulated bench to a real one: the leakage model, the statistics, and the trace-count economics. What doesn't: the exact noise physics of a given chip. Imported real traces will usually have many more samples and need alignment and point-of-interest selection first — this importer runs the raw correlation, not a full capture pipeline.",
+      "The simulated trace counts apply to the selected classroom leakage and noise model. Real measurements may have different leakage, noise and sampling behavior. A correlation score alone gives no estimate of the trace count needed on a particular device.",
     ]),
   ]);
 }

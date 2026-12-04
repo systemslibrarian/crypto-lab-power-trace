@@ -40,8 +40,8 @@ is to show *why the class of attack works*, not to break any specific hardware.
    square-then-multiply is a 1, a lone square is a 0. No statistics. The hook.
 2. **Correlation Power Analysis (the headline)** — for each of the 256 guesses of key
    byte 0, predict `HW(SBox(p ⊕ k))` and correlate against the measured power. Drag the
-   trace-count, noise, and **seed** sliders and watch the one correct byte spike out of the
-   pack. The **cryptographic result** ("AES ran correctly") and the **security verdict**
+  trace-count and noise sliders or change the **seed** to compare simulated samples.
+  The configured byte may or may not rank first. The **cryptographic result** ("AES ran correctly") and the **security verdict**
    ("its key leaked") are shown as separate indicators — a correct cipher whose key leaked
    reads as ALARM, not green. **Freeze** a curve to compare parameter settings, **copy a
    permalink** that reopens the exact figure, or **export** the result as JSON / the 256
@@ -74,8 +74,8 @@ is to show *why the class of attack works*, not to break any specific hardware.
 
 ## When to Use It
 
-- **Do** use it to build intuition for why constant-time, bug-free code is not enough, and
-  how trace-count economics drive real evaluations.
+- **Do** use it to distinguish timing from other leakage and compare trace counts
+  within the classroom model.
 - **Do** use it to see the difference between a countermeasure that closes a channel and one
   that only raises the cost.
 - **Do NOT** use it to conclude that any specific chip is (or isn't) vulnerable, to size a
