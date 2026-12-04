@@ -38,6 +38,12 @@ function statusRegion(id: string): HTMLParagraphElement {
   return el("p", { id, class: "status-region", role: "status", "aria-live": "polite" });
 }
 
+function hasUniqueLeadingScore(result: CpaResult): boolean {
+  const best = result.scores[result.best];
+  const next = result.scores[result.ranking[1]];
+  return Number.isFinite(best) && best > 0 && best - next > 1e-12;
+}
+
 function setAria(canvas: HTMLCanvasElement, label: string): void {
   canvas.setAttribute("aria-label", label);
 }
@@ -667,7 +673,7 @@ export function dpaCpaSection(): HTMLElement {
 /* Countermeasures                                                       */
 /* ===================================================================== */
 
-function countermeasuresSection(): HTMLElement {
+export function countermeasuresSection(): HTMLElement {
   const modes = [
     ["none", "None (baseline)"],
     ["masking", "Boolean masking"],
@@ -699,55 +705,49 @@ function countermeasuresSection(): HTMLElement {
     });
     const res = cpaAttack(ts);
     const rank = res.ranking.indexOf(KEY_BYTE) + 1;
-    const ok = res.best === KEY_BYTE;
-    redraw((c2, w, h, c) => drawGuessPlot(c2, w, h, c, { scores: res.scores, trueByte: KEY_BYTE, recovered: ok }));
-    setAria(canvas, `First-order CPA against the ${mode} countermeasure at 4000 traces: true byte ${ok ? "recovered" : `hidden (rank #${rank})`}.`);
+    const hasLeader = hasUniqueLeadingScore(res);
+    const matches = hasLeader && res.best === KEY_BYTE;
+    const outcome = !hasLeader
+      ? "Inconclusive: no unique leading score in this trial"
+      : matches
+        ? "Configured byte ranked first in this trial"
+        : `Configured byte did not rank first (rank #${rank})`;
+    redraw((c2, w, h, c) => drawGuessPlot(c2, w, h, c, { scores: res.scores, trueByte: KEY_BYTE, recovered: matches }));
+    setAria(canvas, `First-order CPA, ${mode}, 4000 simulated traces. ${outcome}.`);
 
-    const held = !ok && mode === "masking";
-    verdict.className = "indicator " + (ok ? "alarm" : held ? "held" : "neutral");
-    const value =
-      mode === "none"
-        ? "⚠ Key byte leaked"
-        : held
-          ? "First-order CPA defeated"
-          : ok
-            ? "⚠ Recovered anyway — cost only"
-            : `Not recovered (rank #${rank})`;
-    const sub: Record<string, string> = {
-      none: `Baseline: no countermeasure. Byte 0 recovered as ${hex(KEY_BYTE)} at rank #1.`,
-      masking: `Each trace splits the intermediate as s ⊕ m with a fresh random mask m, so no single sample correlates with HW(SBox(p ⊕ k)). First-order CPA finds nothing — the true byte sits at rank #${rank}.`,
-      shuffling: `Shuffling spread the target S-box operation across a few time slots. The attack still recovered ${hex(KEY_BYTE)} — it just needed more traces. Shuffling raises the price, it does not close the channel.`,
-      hiding: `Injected noise raised σ. The attack still recovered ${hex(KEY_BYTE)} — hiding moves the trace-count cost up, it does not close the channel (see Exhibit 3).`,
+    const conditions = {
+      none: "This run used the baseline without a countermeasure.",
+      masking: "This run used the idealized Boolean masking model.",
+      shuffling: "This run spread the modeled operation across different time slots.",
+      hiding: "This run increased the simulated measurement noise.",
     };
+    verdict.className = "indicator " + (matches ? "alarm" : "neutral");
     verdict.replaceChildren(
-      el("span", { class: "ind-label" }, ["Security verdict"]),
-      el("p", { class: "ind-value" }, [value]),
-      el("p", { class: "ind-sub" }, [sub[mode]]),
+      el("span", { class: "ind-label" }, ["Trial result"]),
+      el("p", { class: "ind-value" }, [outcome]),
+      el("p", { class: "ind-sub" }, [conditions[mode]]),
     );
-
-    if (mode === "masking") {
-      note.replaceChildren(
-        el("strong", {}, ["Honest scope of this defense: "]),
-        "first-order masking defeats first-order CPA only. ",
-        el("strong", {}, ["Second-order attacks"]),
-        " combine two sample points (the one handling the mask and the one handling the masked value) and can defeat it. That higher-order attack is ",
-        el("em", {}, ["named here, not built"]),
-        " — this panel does not prove masking is secure, only that the first-order correlation is gone.",
-      );
-    } else {
-      note.replaceChildren(
-        "Masking is the only defense here that removes the first-order leak; shuffling and hiding raise the attacker's trace budget without closing the channel. Pick “Boolean masking” to see the difference — and its honest caveat.",
-      );
-    }
+    note.textContent = mode === "masking"
+      ? "An independent, uniformly random mask makes the modeled weight of each ideal share independent of the sensitive value. A finite trial can still have nonzero sample correlations. Second-order attacks and hardware leakage require separate evaluation."
+      : "This comparison uses one trace count and one seed. It does not measure how many additional traces would change the result or establish the security of a device.";
   }
 
   runBtn.addEventListener("click", run);
+  for (const radio of radios) {
+    radio.addEventListener("change", () => {
+      verdict.className = "indicator neutral";
+      verdict.replaceChildren();
+      note.textContent = "";
+      redraw((ctx, width, height) => ctx.clearRect(0, 0, width, height));
+      setAria(canvas, "No result for the selected countermeasure.");
+    });
+  }
 
   return el("section", { class: "panel" }, [
     el("span", { class: "step" }, ["Exhibit 6 — countermeasures"]),
     el("h2", {}, ["Defended, defeated, or just more expensive?"]),
     el("p", { class: "note" }, [
-      "Run the identical first-order CPA against three defenses. One removes the leak; two only raise the price. The point is to feel the difference — and to be honest about exactly what each one does and does not buy.",
+      "Compare the baseline and three modeled countermeasures at the same trace count. The result reports what happened for the selected mode in this trial.",
     ]),
     el("fieldset", {}, [
       el("legend", {}, ["Countermeasure"]),
@@ -794,8 +794,7 @@ export function importSection(): HTMLElement {
       const { plaintextByte, traces, numSamples } = parseTracesCsv(source);
       const res = cpaFromArrays(plaintextByte, traces, numSamples);
       const leadingScore = res.scores[res.best];
-      const nextScore = res.scores[res.ranking[1]];
-      if (!Number.isFinite(leadingScore) || leadingScore <= 0 || leadingScore - nextScore <= 1e-12) {
+      if (!hasUniqueLeadingScore(res)) {
         setAria(canvas, "Inconclusive: the imported traces did not identify a unique leading candidate.");
         status.textContent = `Checked ${traces.length} traces (${numSamples} samples each). Inconclusive: the correlation scores did not identify a unique leading candidate.`;
         return;

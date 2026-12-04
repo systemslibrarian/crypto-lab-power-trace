@@ -27,8 +27,9 @@ async function mountFixture(page: import("@playwright/test").Page, sections: rea
         const scores = new Float64Array(256);
         scores[1] = ${topScores[0]};
         scores[0x2b] = ${topScores[1]};
-        const ranking = [1, 0x2b, ...Array.from({length: 256}, (_, i) => i).filter(i => i !== 1 && i !== 0x2b)];
-        return {scores, ranking, best: 1};
+        const pair = scores[1] >= scores[0x2b] ? [1, 0x2b] : [0x2b, 1];
+        const ranking = [...pair, ...Array.from({length: 256}, (_, i) => i).filter(i => i !== 1 && i !== 0x2b)];
+        return {scores, ranking, best: ranking[0]};
       }
       export function cpaSeparation() { return []; }
       export const cpaFromArrays = cpaAttack;
@@ -145,3 +146,32 @@ test("switching trace files retires the displayed result and any delayed read", 
     .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(scan.violations).toEqual([]);
 });
+
+test("countermeasure verdict follows supplied evidence and clears on mode change", async ({ page }) => {
+  await mountFixture(page, ["countermeasuresSection"]);
+  await page.locator("#cm-hiding").check();
+  await page.locator("#cm-run").click();
+  const verdict = page.locator("#cm-verdict");
+  await expect(verdict).toContainText("did not rank first (rank #2)");
+  await expect(page.locator("#cm-note")).toContainText("one trace count and one seed");
+  await page.locator("#cm-masking").check();
+  await expect(verdict).toBeEmpty();
+  await expect(page.locator("#cm-canvas")).toHaveAttribute("aria-label", "No result for the selected countermeasure.");
+  await page.locator("#cm-run").click();
+  await expect(page.locator("#cm-note")).toContainText("nonzero sample correlations");
+  const scan = await new AxeBuilder({ page }).include("main")
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(scan.violations).toEqual([]);
+});
+
+for (const [scores, expected] of [
+  [[0.9, 0.9], "Inconclusive: no unique leading score"],
+  [[0.8, 0.9], "Configured byte ranked first in this trial"],
+] as const) {
+  test(`the countermeasure verdict reflects supplied scores ${scores.join(", ")}`, async ({ page }) => {
+    await mountFixture(page, ["countermeasuresSection"], [...scores]);
+    await page.locator("#cm-run").click();
+    await expect(page.locator("#cm-verdict")).toContainText(expected);
+    await expect(page.locator("#cm-canvas")).toHaveAttribute("aria-label", new RegExp(expected));
+  });
+}

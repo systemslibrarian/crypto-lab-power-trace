@@ -888,7 +888,7 @@ async function openAllDisclosures(page: Page): Promise<number> {
  *
  *  - EVERY BRANCH OF EVERY FORK. Misalignment is driven DEFEND (the only
  *    `.indicator.held` in Exhibit 4) and then DEFEAT. All four countermeasure
- *    radios are run, because masking is the only one that produces `held` and
+ *    radios are run, including the neutral masking trial and
  *    the only one that renders the second-order caveat. The old gate ran exactly
  *    one of the four.
  *
@@ -1027,10 +1027,10 @@ export async function driveAllStates(page: Page, theme: string): Promise<void> {
 
   // ── Exhibit 6 — every countermeasure, not one ───────────────────────────
   for (const [id, mode, cls, text] of [
-    ["#cm-none", "baseline", /alarm/, "Key byte leaked"],
-    ["#cm-masking", "Boolean masking", /held/, "First-order CPA defeated"],
-    ["#cm-shuffling", "shuffling", /alarm/, "Recovered anyway"],
-    ["#cm-hiding", "hiding", /alarm/, "Recovered anyway"],
+    ["#cm-none", "baseline", /alarm/, "Configured byte ranked first"],
+    ["#cm-masking", "Boolean masking", /neutral/, "Configured byte did not rank first"],
+    ["#cm-shuffling", "shuffling", /alarm/, "Configured byte ranked first"],
+    ["#cm-hiding", "hiding", /alarm/, "Configured byte ranked first"],
   ] as const) {
     await page.check(id);
     await expect(page.locator(id)).toBeChecked();

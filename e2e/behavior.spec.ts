@@ -61,16 +61,16 @@ test.describe("Misalignment — defend, then defeat", () => {
 });
 
 test.describe("Countermeasures", () => {
-  test("masking defeats first-order CPA; the baseline leaks", async ({ page }) => {
+  test("the masking trial is unresolved; the baseline ranks the configured byte first", async ({ page }) => {
     await page.goto(".");
     await page.locator("#cm-masking").check();
     await page.locator("#cm-run").click();
-    await expect(page.locator("#cm-verdict")).toContainText("First-order CPA defeated");
+    await expect(page.locator("#cm-verdict")).toContainText("Configured byte did not rank first");
     await expect(page.locator("#cm-note")).toContainText("second-order", { ignoreCase: true });
 
     await page.locator("#cm-none").check();
     await page.locator("#cm-run").click();
-    await expect(page.locator("#cm-verdict")).toContainText("Key byte leaked");
+    await expect(page.locator("#cm-verdict")).toContainText("Configured byte ranked first");
   });
 });
 

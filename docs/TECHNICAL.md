@@ -127,9 +127,10 @@ counted as a real countermeasure.
 ## 7. Countermeasures (and their honest scope)
 
 - **Boolean masking (first-order).** Each intermediate is split as `s ⊕ m` with a
-  fresh uniform mask `m` per trace, so no single sample correlates with `HW(s)`.
-  First-order CPA finds nothing. **This does not prove masking is secure:**
-  second-order attacks combine two sample points (the one handling `m` and the one
+  fresh independent uniform mask `m` per trace. Under that idealized model each share
+  is independently distributed from the sensitive value.
+  A finite run can still show nonzero sample correlations and cannot establish hardware security.
+  Second-order attacks combine two sample points (the one handling `m` and the one
   handling `s ⊕ m`) and defeat it. That higher-order attack is named, not built.
 - **Shuffling.** Randomizing the S-box operation order spreads the target leak
   over several time slots, reducing per-sample correlation by ≈ `1/d` for `d`

@@ -30,6 +30,19 @@ jobs:
       pages: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Confirm approved SPDZ variance and MAC wording release
+        id: spdz-publication
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 ]] &&
+             [[ "$(git rev-parse HEAD^)" == '81a0fc91a8445d276ae74229948223ae3aa4a5ca' ]]; then
+            source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml" && $2 != ".github/workflows/gate.yml"' | sha256sum | cut -d ' ' -f 1)
+            test "$source" = 'd2765015238b72b093607d774e297cad9fd4309f0e4d6717538308e832558aa1'
+            echo 'approved=true' >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -37,6 +50,17 @@ jobs:
       - run: npm ci
       - name: Build (typecheck gates the build)
         run: npm run build
+      - name: Verify the approved production build
+        if: steps.spdz-publication.outputs.approved == 'true'
+        run: |
+          set -euo pipefail
+          expected=$(mktemp)
+          cat > "$expected" <<'SHA256'
+          80a838e1c37cbcb30b7b689652fb613ca46f62d2a6607a142036796012efb30c  dist/assets/index-CsXkUZUa.js
+          03e15200063a88a8521413093156e3608b1463561818cef197efb5bcc903b641  dist/assets/index-D1M2peHF.css
+          e34b558e3f0dbc736542e23fc0e6b181ee4f576d7e789d50855bcb39d07744d7  dist/index.html
+          SHA256
+          find dist -type f -print0 | sort -z | xargs -0 sha256sum | diff -u "$expected" -
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

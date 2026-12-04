@@ -54,10 +54,10 @@ is to show *why the class of attack works*, not to break any specific hardware.
 5. **DPA vs CPA** — Kocher–Jaffe–Jun's 1999 difference-of-means beside Brier–Clavier
    –Olivier's 2004 correlation, on the same simulated measurements. The sampled checkpoint
    counts depend on this configuration.
-6. **Countermeasures** — Boolean masking (first-order), shuffling, and hiding/noise, each
-   attacked with the identical CPA. Masking removes the first-order leak; shuffling and
-   hiding only raise the price. The second-order attack that defeats masking is **named,
-   not built.**
+6. **Countermeasures** — compare Boolean masking, shuffling, and added noise at
+   a fixed trace count and seed. A result describes that simulation. In the idealized
+   mask model a single share’s population distribution is independent of the sensitive
+   value. Finite sample correlations and real hardware leakage require separate evaluation.
 7. **Bring your own traces** — the same real CPA runs on any traces in a documented CSV
    format (plaintext byte + power samples per row). Download the example CSV or drop in your
    own capture (e.g. exported from ChipWhisperer). For an optional header, use
@@ -116,7 +116,7 @@ The honest scope, stated plainly:
 - **The configured target** is byte 0 of the AES-128 cipher key. The cipher key supplies
   the initial AddRoundKey before the first SubBytes. The first numbered round uses the
   next expanded words. See [FIPS 197-upd1 §§5.1–5.2](https://doi.org/10.6028/NIST.FIPS.197-upd1).
-- **Masking is only shown to kill first-order CPA.** It does **not** prove masking is secure:
+- **The masking panel reports one simulated first-order trial.** It does **not** prove masking is secure:
   second-order attacks combine two sample points and can defeat it. That attack is named,
   not built.
 - **Out of scope by design:** higher-order DPA, template attacks, real capture, and PQC
