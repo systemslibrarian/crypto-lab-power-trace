@@ -63,6 +63,7 @@ is to show *why the class of attack works*, not to break any specific hardware.
    own capture (e.g. exported from ChipWhisperer). For an optional header, use
    `plaintext_byte` as the first column name and name every sample column. Choosing a
    new file clears the preceding chart and result, including when the new file is rejected.
+   Parse errors identify the original file line, counting the header and blank lines.
 8. **Cache-line model (different channel)** — enter a known plaintext byte. An idealized
    secret-dependent 4-byte-entry T-table lookup in a hypothetical 64-byte cache line
    reveals one line, narrowing a single key byte to **16**, not one, possibilities.
@@ -111,8 +112,9 @@ The honest scope, stated plainly:
   [AES cache-attack research](https://eprint.iacr.org/2005/271) and
   [NIST's AES implementation-security review (2022)](https://www.nist.gov/news-events/news/2022/12/announcement-proposal-update-fips-197-advanced-encryption-standard)
   describe why such channels deserve attention in real implementations.
-- **What transfers:** the leakage model (power tracks Hamming weight), the statistics, and
-  the trace-count economics. **What doesn't:** the physics of a particular device.
+- **Model and measurements:** correlation can also be calculated on measured traces. Whether
+  Hamming weight models a real device and how many traces are needed depend on that device
+  and the capture setup. The displayed trace counts apply to this simulation.
 - **The configured target** is byte 0 of the AES-128 cipher key. The cipher key supplies
   the initial AddRoundKey before the first SubBytes. The first numbered round uses the
   next expanded words. See [FIPS 197-upd1 §§5.1–5.2](https://doi.org/10.6028/NIST.FIPS.197-upd1).

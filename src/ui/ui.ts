@@ -75,7 +75,7 @@ function intro(): HTMLElement {
     el("span", { class: "step" }, ["Start here"]),
     el("h2", {}, ["What is a power side-channel?"]),
     el("p", { class: "lead" }, [
-      "Every time a chip computes, its transistors switch, and switching draws current. A CMOS gate pulls roughly as much current as the number of bits it flips. So the power a chip consumes is quietly correlated with the data it is handling — including secret data.",
+      "Switching transistors draws current. Depending on the circuit, power measurements can correlate with the number of bits set or changed. This lesson uses the number of set bits as a simple model of data-dependent leakage.",
     ]),
     el("p", { class: "note" }, [
       "A ",
@@ -87,7 +87,7 @@ function intro(): HTMLElement {
     el("p", { class: "note caveat" }, [
       "The AES-128 and the Pearson correlation on this page are real. The power traces are ",
       el("strong", {}, ["simulated"]),
-      " from the cipher's real intermediate values (leakage = Hamming weight of the real S-box output, plus noise). Real attacks capture on an oscilloscope; what transfers is the leakage model, the statistics, and the trace-count economics — see the honesty panel at the bottom.",
+      " from the cipher's real intermediate values (leakage = Hamming weight of the real S-box output, plus noise). The correlation calculation also applies to measured data. This model’s trace counts apply only to the simulated leakage and noise.",
     ]),
   ]);
 }
@@ -876,25 +876,24 @@ function scopingSection(): HTMLElement {
         el("ul", {}, [
           el("li", {}, ["The AES-128 (hand-rolled, FIPS-197 KATs pass) and its S-box output — the leakage target."]),
           el("li", {}, ["The Pearson correlation, the DPA difference-of-means, and the cross-correlation resync."]),
-          el("li", {}, ["The leakage model: power ∝ Hamming weight of the real intermediate value."]),
+          el("li", {}, ["The model uses the Hamming weight of an actual AES intermediate to generate a simulated power sample."]),
           el("li", {}, ["The cache comparison enumerates key-byte candidates under its stated ideal line-address model; it does not analyze measured timing."]),
-          el("li", {}, ["The trace-count economics — how the spike separates and how noise raises the cost."]),
         ]),
       ]),
       el("div", { class: "proof-col notreal" }, [
         el("h3", {}, ["What is simulated / NOT proven"]),
         el("ul", {}, [
           el("li", {}, ["The traces are generated from the cipher's real intermediates plus Gaussian noise — not captured from silicon."]),
-          el("li", {}, ["Real chips leak a noisier, more complex function; the exact noise characteristics of hardware do not transfer."]),
+          el("li", {}, ["Hardware leakage, noise and sampling conditions can differ. The trace counts shown here describe this simulation."]),
           el("li", {}, ["Constant-time execution is a model assumption. The JavaScript AES uses secret-dependent S-box lookups and a branch in MixColumns multiplication; no timing measurements or hardware leakage assessment are provided."]),
           el("li", {}, ["The cache exhibit assumes a hypothetical four-byte-entry T-table with 64-byte lines, unlike this JavaScript S-box. Its all-lines control is a teaching comparison, not a hardened AES implementation."]),
           el("li", {}, ["This does not prove any specific device is vulnerable — it shows why the class of attack works."]),
-          el("li", {}, ["Masking here is shown to kill first-order CPA only; it does not prove second-order security."]),
+          el("li", {}, ["The masking panel reports a finite simulated first-order trial. It provides no guarantee for real hardware or higher-order analysis."]),
         ]),
       ]),
     ]),
     el("p", { class: "note" }, [
-      "Real captures come off an oscilloscope on real hardware (e.g. the open-source ChipWhisperer). What transfers from this bench to that one: the leakage model, the statistics, and the trace-count economics. What doesn't: the physics of a particular chip.",
+      "Correlation is the same statistic for simulated and measured samples. Whether Hamming weight is a useful model and how many traces are enough must be evaluated for the specific device and capture setup.",
     ]),
     el("p", { class: "note" }, [
       el("a", { href: "https://www.bearssl.org/constanttime.html" }, ["BearSSL: Constant-Time Crypto"]),

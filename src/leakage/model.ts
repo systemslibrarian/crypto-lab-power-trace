@@ -1,11 +1,7 @@
 /**
- * Leakage models. A CMOS gate draws current in proportion to the number of bits
- * it drives high (Hamming weight) or the number it flips (Hamming distance).
- * These two functions ARE the leakage model — the honest core of the whole lab.
- *
- * The model is a model. Real silicon leaks a noisier, more complex function of
- * its state; what transfers from here to a real bench is the *shape* of the
- * dependence (power tracks bits, not values) and the statistics built on top.
+ * Hamming weight counts bits set; Hamming distance counts bits changed. These
+ * counts are simple proxies for data-dependent power in different circuits.
+ * Their accuracy depends on the device and how its power is measured.
  */
 
 /** Precomputed Hamming weight of every byte (popcount 0..8). */

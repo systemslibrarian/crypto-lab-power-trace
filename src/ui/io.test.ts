@@ -61,16 +61,16 @@ describe("CSV trace import", () => {
     expect(() => parseTracesCsv(`${H}9,   ,2\n`)).toThrow(/missing measurement is not a measured zero/);
   });
 
-  it("names the offending row and sample", () => {
-    const H = "plaintext_byte,s0,s1\n9,3,4\n10,5,6\n";
-    expect(() => parseTracesCsv(`${H}3.7,1,2\n`)).toThrow(/Row 3:/);
-    expect(() => parseTracesCsv(`${H}9,1,\n`)).toThrow(/Row 3, sample 2:/);
+  it("names the offending file line and sample across a header and blank line", () => {
+    const H = "plaintext_byte,s0,s1\r\n9,3,4\r\n\r\n10,5,6\r\n";
+    expect(() => parseTracesCsv(`${H}3.7,1,2\n`)).toThrow(/Line 5:/);
+    expect(() => parseTracesCsv(`${H}9,1,\n`)).toThrow(/Line 5, sample 2:/);
   });
 
   it("does not mistake a malformed first data row for a header", () => {
     for (const firstRow of ["0x1G,1,2", "0x1G,,2", "3.7,,2", ",,2"]) {
       expect(() => parseTracesCsv(`${firstRow}\n9,3,4\n10,5,6\n`))
-        .toThrow(/Row 1: plaintext byte must be/);
+        .toThrow(/Line 1: plaintext byte must be/);
     }
     const ok = parseTracesCsv("plaintext_byte,s0,s1\n9,3,4\n10,5,6\n");
     expect(ok.traces.length).toBe(2);
@@ -78,9 +78,9 @@ describe("CSV trace import", () => {
 
   it("requires the explicit header to name every column used by the data", () => {
     expect(() => parseTracesCsv("plaintext_byte,,s1\n9,3,4\n10,5,6\n"))
-      .toThrow(/name each sample column/);
+      .toThrow(/Line 1: .*name each sample column/);
     expect(() => parseTracesCsv("plaintext_byte,s0\n9,3,4\n10,5,6\n"))
-      .toThrow(/Row 1: expected 1 samples, got 2/);
+      .toThrow(/Line 2: expected 1 samples, got 2/);
   });
 
   it("still accepts fractional and signed sample readings", () => {

@@ -30,6 +30,8 @@ jobs:
       pages: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -38,6 +40,19 @@ jobs:
       - name: Build (typecheck gates the build)
         run: npm run build
       - uses: actions/configure-pages@v6
+      - name: Check the deployed bytes for the reviewed source
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 ]] &&
+             [[ "$(git rev-parse HEAD^)" == '3aa9a864bef2953e1141f798c1037bb32be0d981' ]]; then
+            expected=$(mktemp)
+            cat > "$expected" <<'SHA256'
+          03e15200063a88a8521413093156e3608b1463561818cef197efb5bcc903b641  dist/assets/index-D1M2peHF.css
+          652b46ee1f6633cd52999533840bda10a7e15a507e3f49cf3a2ef60cab355ebd  dist/assets/index-DxlpXG9G.js
+          9893ee31376005a4e81fd5bdf289c6b1115a3b3f7b03acc721ac7ef44e0e0730  dist/index.html
+          SHA256
+            find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | diff -u "$expected" -
+          fi
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

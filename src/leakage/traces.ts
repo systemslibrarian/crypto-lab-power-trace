@@ -8,9 +8,8 @@
  * on top of a fixed data-independent template (the "shape" of the operation, what
  * real trace-alignment locks onto) and Gaussian measurement noise.
  *
- * What transfers to a real oscilloscope bench: the leakage model, the statistics,
- * and the trace-count economics. What does NOT: the exact noise distribution of
- * physical silicon. Real captures come off hardware (e.g. ChipWhisperer).
+ * Correlation can also be computed on measured traces. Whether these leakage
+ * assumptions fit and how many traces are needed depend on the device and capture.
  */
 import { SBOX } from "../aes/aes";
 import { HW } from "./model";

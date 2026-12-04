@@ -63,7 +63,7 @@ function parseByteToken(cell: string): number | null {
  * Parse a trace CSV. Format: one trace per row, first column the plaintext byte
  * (decimal or 0x-hex), remaining columns the power samples. An optional header
  * starts with plaintext_byte and names every sample column. Throws with a
- * clear message naming the row on malformed input.
+ * clear message naming the original file line on malformed input.
  *
  * Samples are real-valued, so `1.5` and `0.1` are ordinary readings. A sample
  * cell that is empty or blank is *not* one: `Number("")` is 0, so accepting it
@@ -73,17 +73,17 @@ function parseByteToken(cell: string): number | null {
 export function parseTracesCsv(text: string): ImportedTraces {
   const lines = text
     .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter((l) => l.length > 0);
+    .map((line, i) => ({ text: line.trim(), number: i + 1 }))
+    .filter((line) => line.text.length > 0);
   if (lines.length === 0) throw new Error("The file is empty.");
 
   // Require the format's explicit header marker so malformed data can never
   // disappear just because the first label and a sample both fail validation.
-  const firstCells = lines[0].split(",").map((c) => c.trim());
+  const firstCells = lines[0].text.split(",").map((c) => c.trim());
   const hasHeader = firstCells[0].toLowerCase() === "plaintext_byte";
   const sampleNames = hasHeader ? firstCells.slice(1) : [];
   if (hasHeader && (sampleNames.length === 0 || sampleNames.some((name) => !name))) {
-    throw new Error("The plaintext_byte header must name each sample column.");
+    throw new Error(`Line ${lines[0].number}: the plaintext_byte header must name each sample column.`);
   }
   const dataLines = hasHeader ? lines.slice(1) : lines;
   if (dataLines.length === 0) throw new Error("No data rows found (only a header).");
@@ -92,26 +92,26 @@ export function parseTracesCsv(text: string): ImportedTraces {
   const traces: Float64Array[] = [];
   let numSamples = hasHeader ? sampleNames.length : -1;
 
-  dataLines.forEach((line, i) => {
-    const cells = line.split(",").map((c) => c.trim());
-    if (cells.length < 2) throw new Error(`Row ${i + 1}: need a plaintext byte plus at least one sample.`);
+  dataLines.forEach(({ text, number }) => {
+    const cells = text.split(",").map((c) => c.trim());
+    if (cells.length < 2) throw new Error(`Line ${number}: need a plaintext byte plus at least one sample.`);
     const pt = parseByteToken(cells[0]);
     if (pt === null)
       throw new Error(
-        `Row ${i + 1}: plaintext byte must be a whole number (e.g. 10) or a hex byte (e.g. 0x0A); got "${cells[0]}".`,
+        `Line ${number}: plaintext byte must be a whole number (e.g. 10) or a hex byte (e.g. 0x0A); got "${cells[0]}".`,
       );
-    if (pt > 255) throw new Error(`Row ${i + 1}: plaintext byte must be 0–255.`);
+    if (pt > 255) throw new Error(`Line ${number}: plaintext byte must be 0–255.`);
     const samples = cells.slice(1).map((c, j) => {
       if (c === "")
         throw new Error(
-          `Row ${i + 1}, sample ${j + 1}: the field is empty. A missing measurement is not a measured zero — supply the value or drop the row.`,
+          `Line ${number}, sample ${j + 1}: the field is empty. A missing measurement is not a measured zero — supply the value or drop the row.`,
         );
       const v = Number(c);
-      if (!Number.isFinite(v)) throw new Error(`Row ${i + 1}, sample ${j + 1}: a sample is not a number ("${c}").`);
+      if (!Number.isFinite(v)) throw new Error(`Line ${number}, sample ${j + 1}: a sample is not a number ("${c}").`);
       return v;
     });
     if (numSamples === -1) numSamples = samples.length;
-    else if (samples.length !== numSamples) throw new Error(`Row ${i + 1}: expected ${numSamples} samples, got ${samples.length}.`);
+    else if (samples.length !== numSamples) throw new Error(`Line ${number}: expected ${numSamples} samples, got ${samples.length}.`);
     plaintext.push(pt); // already validated to 0–255; no masking, which would hide a bad label
     traces.push(Float64Array.from(samples));
   });

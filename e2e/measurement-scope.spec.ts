@@ -13,6 +13,23 @@ test('measurement guidance scopes simulated rankings and trace counts', async ({
   });
   await expect(comparison).toContainText('Changing the seed gives another simulated sample');
   await expect(imported).toContainText('A correlation score alone gives no estimate of the trace count needed on a particular device.');
+  const honesty = page.locator('main > section').filter({ has: page.getByRole('heading', { name: 'Real crypto, simulated leakage' }) });
+  await expect(honesty).toContainText('The trace counts shown here describe this simulation.');
+  await expect(honesty).toContainText('must be evaluated for the specific device and capture setup.');
   const { violations } = await new AxeBuilder({ page }).include('.headline .note').include('section:has(input[type=file]) .caveat').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(violations).toEqual([]);
+});
+
+test('the CSV error points to the original file line', async ({ page }) => {
+  await page.addInitScript(() => { window.queueMicrotask = () => {}; });
+  await page.goto('.');
+  const section = page.locator('section:has(input[type=file])');
+  await section.locator('input[type=file]').evaluate((element: HTMLInputElement) => {
+    const input = new DataTransfer();
+    input.items.add(new File(['plaintext_byte,s0,s1\r\n9,3,4\r\n\r\n0x1G,5,6\r\n'],
+      'classroom.csv', { type: 'text/csv' }));
+    element.files = input.files;
+    element.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(section.locator('#import-status')).toContainText('Line 4: plaintext byte');
 });
