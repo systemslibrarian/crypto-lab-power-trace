@@ -33,3 +33,15 @@ test('the CSV error points to the original file line', async ({ page }) => {
   });
   await expect(section.locator('#import-status')).toContainText('Line 4: plaintext byte');
 });
+
+test('the misalignment lesson scopes its fixed synthetic comparison', async ({ page }) => {
+  await page.addInitScript(() => { window.queueMicrotask = () => {}; });
+  await page.goto('.');
+  const section = page.locator('section').filter({
+    has: page.getByRole('heading', { name: 'What changes when simulated traces are misaligned?' }),
+  });
+  await expect(section).toContainText('Multiple traces can land in the same column.');
+  await expect(section).toContainText('Compare the two results for this dataset and seed.');
+  await expect(section.locator('#align-verdict')).toBeEmpty();
+  await expect(section.getByRole('button', { name: '2. Show resynchronized traces' })).toBeVisible();
+});

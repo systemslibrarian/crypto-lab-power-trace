@@ -545,12 +545,12 @@ export function noiseSection(): HTMLElement {
 }
 
 /* ===================================================================== */
-/* Misalignment — cheapest defense, easiest to defeat                    */
+/* Misalignment — compare two simulated trials                            */
 /* ===================================================================== */
 
-function misalignSection(): HTMLElement {
-  const runBtn = el("button", { id: "align-run", type: "button" }, ["1. Jitter the traces (defend)"]);
-  const fixBtn = el("button", { id: "align-fix", type: "button", class: "secondary" }, ["2. Resync & re-attack"]);
+export function misalignSection(): HTMLElement {
+  const runBtn = el("button", { id: "align-run", type: "button" }, ["1. Show jittered traces"]);
+  const fixBtn = el("button", { id: "align-fix", type: "button", class: "secondary" }, ["2. Show resynchronized traces"]);
   const canvas = el("canvas", { id: "align-canvas", role: "img", "aria-label": "CPA guess plot for jittered and resynchronized traces (press the buttons to run)" }) as HTMLCanvasElement;
   const verdict = el("div", { class: "indicator neutral", id: "align-verdict", role: "status", "aria-live": "polite" });
   const status = statusRegion("align-status");
@@ -568,36 +568,30 @@ function misalignSection(): HTMLElement {
     }
     const res = cpaAttack(ts);
     const rank = res.ranking.indexOf(KEY_BYTE) + 1;
-    const ok = res.best === KEY_BYTE;
-    redraw((c2, w, h, c) => drawGuessPlot(c2, w, h, c, { scores: res.scores, trueByte: KEY_BYTE, recovered: ok }));
-    setAria(
-      canvas,
-      `CPA on ${aligned ? "resynchronized" : "jittered"} traces: the true byte ${hex(KEY_BYTE)} ranks #${rank}${ok ? " — recovered" : " — buried in the noise"}.`,
-    );
+    const hasLeader = hasUniqueLeadingScore(res);
+    const matches = hasLeader && res.best === KEY_BYTE;
+    const trial = aligned ? "Resynchronized trial" : "Jittered trial";
+    const outcome = !hasLeader
+      ? "Inconclusive — no unique leading score"
+      : matches
+        ? "Configured byte ranked first"
+        : `Configured byte did not rank first (rank #${rank})`;
+    redraw((c2, w, h, c) => drawGuessPlot(c2, w, h, c, { scores: res.scores, trueByte: KEY_BYTE, recovered: matches }));
+    setAria(canvas, `${trial}: ${outcome}.`);
 
-    if (!aligned) {
-      verdict.className = "indicator held";
-      verdict.replaceChildren(
-        el("span", { class: "ind-label" }, ["Security verdict"]),
-        el("p", { class: "ind-value" }, ["Attack blocked — for now"]),
-        el("p", { class: "ind-sub" }, [
-          `With ±${JIT} samples of random jitter, the leak sample lands in a different column on every trace, so CPA correlates against a moving target and collapses (true byte at rank #${rank}). Misalignment is the cheapest real-world defense.`,
-        ]),
-      );
-      status.textContent = "Now press “Resync & re-attack”: the operations still have a consistent shape, so we can cross-correlate each trace to a reference, undo the shift, and try again.";
-    } else {
-      verdict.className = "indicator " + (ok ? "alarm" : "neutral");
-      verdict.replaceChildren(
-        el("span", { class: "ind-label" }, ["Security verdict"]),
-        el("p", { class: "ind-value" }, [ok ? "⚠ Defense defeated — key byte leaked" : "Partly recovered"]),
-        el("p", { class: "ind-sub" }, [
-          ok
-            ? `Cross-correlation resync re-aligned the traces and CPA recovered ${hex(KEY_BYTE)} again. Jitter raised the attacker's effort (an alignment pass), not the outcome — which is why misalignment alone is not counted as a real countermeasure.`
-            : `Alignment improved the rank to #${rank}; add traces to finish. Even imperfect resync claws most of the signal back.`,
-        ]),
-      );
-      status.textContent = `Resynchronized ${N} traces by cross-correlation and re-ran the identical attack.`;
-    }
+    verdict.className = "indicator " + (matches ? "alarm" : !aligned && hasLeader ? "held" : "neutral");
+    verdict.replaceChildren(
+      el("span", { class: "ind-label" }, [trial]),
+      el("p", { class: "ind-value" }, [outcome]),
+      el("p", { class: "ind-sub" }, [
+        aligned
+          ? "This result describes the resynchronized classroom traces. It does not establish how alignment would affect measurements from another setup."
+          : `Each simulated trace is shifted within ±${JIT} samples. Traces can share a shift, and this trial can still have a first-place result.`,
+      ]),
+    );
+    status.textContent = aligned
+      ? `Compared ${N} traces after resynchronization in this simulation.`
+      : "Select “Show resynchronized traces” to compare the second trial.";
   }
 
   runBtn.addEventListener("click", () => attack(false));
@@ -605,9 +599,9 @@ function misalignSection(): HTMLElement {
 
   return el("section", { class: "panel" }, [
     el("span", { class: "step" }, ["Exhibit 4 — trace misalignment"]),
-    el("h2", {}, ["The cheapest defense, and why it barely counts"]),
+    el("h2", {}, ["What changes when simulated traces are misaligned?"]),
     el("p", { class: "note" }, [
-      "If every trace is shifted by a random amount, the leak sample no longer lines up across traces and CPA falls apart. But the operations still have a consistent envelope, so an attacker cross-correlates each trace to a reference, undoes the shift, and re-runs the same attack. Defend, then defeat it.",
+      "Random shifts can spread the same feature across sample columns. Multiple traces can land in the same column. Compare the two results for this dataset and seed.",
     ]),
     el("div", { class: "btn-row" }, [runBtn, fixBtn]),
     el("figure", {}, [el("figcaption", {}, ["CPA guess plot — jittered, then resynchronized"]), canvas]),

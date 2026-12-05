@@ -48,9 +48,10 @@ is to show *why the class of attack works*, not to break any specific hardware.
    correlations as CSV.
 3. **The economics of noise** — compare sampled rank-one checkpoints across configured
    noise levels. A run may observe no rank-one result within its trace budget.
-4. **Trace misalignment** — jitter the traces and CPA collapses; cross-correlate to a
-   reference, undo the shift, and it recovers. The cheapest real-world defense, and the
-   easiest to defeat.
+4. **Trace misalignment** — compare two runs on a fixed synthetic dataset before and
+   after resynchronization. More than one trace can receive the same shift. The displayed
+   ranking is evidence about this trial. It gives no estimate of a defense's cost or
+   effectiveness on a real device.
 5. **DPA vs CPA** — Kocher–Jaffe–Jun's 1999 difference-of-means beside Brier–Clavier
    –Olivier's 2004 correlation, on the same simulated measurements. The sampled checkpoint
    counts depend on this configuration.
@@ -161,11 +162,10 @@ Local a11y preview runs on port **4288** (`npm run preview -- --port 4288 --stri
   all passing.
 - **Spec KATs:** 3 FIPS-197 AES-128 known-answer encryption vectors (`src/aes/aes.test.ts`),
   plus FIPS-197 S-box and key-expansion checks. The attack tests prove CPA recovers the key
-  byte, DPA needs more traces than CPA, jitter collapses CPA and resync restores it, masking
+  byte, the comparison observes distinct DPA and CPA checkpoints, the fixed jitter and resync trials have different outcomes, and masking
   decorrelates the first-order leak, and SPA reads the exponent off the operation trace.
 - **Behavior E2E** (`e2e/behavior.spec.ts`): Playwright drives the shipped UI to verify the
-  teaching outcomes — CPA recovers `0x2B`, the verdict flips as trace count climbs, jitter
-  blocks the attack and resync restores it, masking defeats first-order CPA, a permalink
+  teaching outcomes — CPA recovers `0x2B`, the verdict flips as trace count climbs, the configured byte moves to rank one after resynchronization in the fixed fixture, masking defeats first-order CPA, a permalink
   restores the exact figure, the example CSV round-trips through the real import pipeline and
   recovers `0x2B`, and the theme choice persists across reload.
 - **Accessibility gate:** `@axe-core/playwright` scans the production build for zero WCAG

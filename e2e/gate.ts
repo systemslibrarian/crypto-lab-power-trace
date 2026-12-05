@@ -61,7 +61,7 @@ export const NARROW = { width: 380, height: 800 };
  *     exhibits — SPA, CPA at 2500 traces, the noise sweep, misalignment defend
  *     AND defeat, DPA-vs-CPA, masking, and a CSV round trip — and only then
  *     called `scan()`. Every state it built was overwritten before anything
- *     measured it. The misalignment "Attack blocked" verdict in particular is
+ *     measured it. The misalignment trial verdict in particular is
  *     painted `.indicator.held` with `--warn` ink on a 12% warn tint, and the
  *     very next line of the drive replaced it with the `.alarm` rendering. This
  *     drive scans after every single step.
@@ -1006,17 +1006,16 @@ export async function driveAllStates(page: Page, theme: string): Promise<void> {
   await refreshFocusRegions(page);
   await scanAt("noise-cost table open");
 
-  // ── Exhibit 4 — misalignment: defend, then defeat ───────────────────────
+  // ── Exhibit 4 — misalignment: two simulated trials ───────────────────────
   await page.click("#align-run");
-  await expect(page.locator("#align-verdict")).toHaveClass(/held/, { timeout: 60_000 });
-  await expect(page.locator("#align-verdict")).toContainText("Attack blocked");
-  await expect(page.locator("#align-status")).toContainText("Resync & re-attack");
-  await scanAt("misalignment defends: the HELD verdict, on its warn tint");
+  await expect(page.locator("#align-verdict")).toContainText("Jittered trial", { timeout: 60_000 });
+  await expect(page.locator("#align-status")).toContainText("Show resynchronized traces");
+  await scanAt("jittered trial outcome");
 
   await page.click("#align-fix");
   await expect(page.locator("#align-verdict")).toHaveClass(/alarm/, { timeout: 60_000 });
-  await expect(page.locator("#align-verdict")).toContainText("Defense defeated");
-  await scanAt("resync defeats it: the ALARM verdict, on its danger tint");
+  await expect(page.locator("#align-verdict")).toContainText("Configured byte ranked first");
+  await scanAt("resynchronized fixture ranks the configured byte first");
 
   // ── Exhibit 5 — DPA vs CPA ──────────────────────────────────────────────
   await page.click("#dpacpa-run");

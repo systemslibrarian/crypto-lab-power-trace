@@ -35,6 +35,13 @@ async function mountFixture(page: import("@playwright/test").Page, sections: rea
       export const cpaFromArrays = cpaAttack;
     `,
   }));
+  await page.route("**/src/attack/align.ts", route => route.fulfill({
+    contentType: "text/javascript",
+    body: `
+      export function alignTraces() { return { aligned: [] }; }
+      export function withTraces() { return {}; }
+    `,
+  }));
   await page.route("**/src/attack/dpa.ts", route => route.fulfill({
     contentType: "text/javascript",
     body: `
@@ -175,3 +182,22 @@ for (const [scores, expected] of [
     await expect(page.locator("#cm-canvas")).toHaveAttribute("aria-label", new RegExp(expected));
   });
 }
+
+test("misalignment verdict reports this trial and treats a tied score as inconclusive", async ({ page }) => {
+  await mountFixture(page, ["misalignSection"], [0.3, 0.6]);
+  await page.locator("#align-run").press("Enter");
+  await expect(page.locator("#align-verdict")).toContainText("Configured byte ranked first");
+  await expect(page.locator("#align-verdict")).toContainText("Traces can share a shift");
+  await expect(page.locator("#align-canvas")).toHaveAttribute("aria-label", /Jittered trial: Configured byte ranked first/);
+  const scan = await new AxeBuilder({ page }).include("main")
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(scan.violations).toEqual([]);
+});
+
+test("resynchronizing a tied fixture does not establish a successful result", async ({ page }) => {
+  await mountFixture(page, ["misalignSection"], [0.6, 0.6]);
+  await page.locator("#align-fix").press("Enter");
+  await expect(page.locator("#align-verdict")).toContainText("Inconclusive — no unique leading score");
+  await expect(page.locator("#align-canvas")).toHaveAttribute("aria-label", /Resynchronized trial: Inconclusive/);
+  await expect(page.locator("#align-verdict")).toHaveClass(/neutral/);
+});

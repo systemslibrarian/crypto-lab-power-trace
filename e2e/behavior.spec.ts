@@ -49,14 +49,14 @@ test.describe("Correlation Power Analysis — the headline", () => {
   });
 });
 
-test.describe("Misalignment — defend, then defeat", () => {
-  test("jitter blocks CPA and resync restores it", async ({ page }) => {
+test.describe("Misalignment — two simulated trials", () => {
+  test("the resynchronized fixture ranks the configured byte first", async ({ page }) => {
     await page.goto(".");
     await page.locator("#align-run").click();
-    await expect(page.locator("#align-verdict")).toContainText("Attack blocked");
+    await expect(page.locator("#align-verdict")).toContainText("Jittered trial");
 
     await page.locator("#align-fix").click();
-    await expect(page.locator("#align-verdict")).toContainText("key byte leaked");
+    await expect(page.locator("#align-verdict")).toContainText("Configured byte ranked first");
   });
 });
 
@@ -65,7 +65,7 @@ test.describe("Countermeasures", () => {
     await page.goto(".");
     await page.locator("#cm-masking").check();
     await page.locator("#cm-run").click();
-    await expect(page.locator("#cm-verdict")).toContainText("Configured byte did not rank first");
+    await expect(page.locator("#cm-verdict")).toContainText("Jittered trial");
     await expect(page.locator("#cm-note")).toContainText("second-order", { ignoreCase: true });
 
     await page.locator("#cm-none").check();

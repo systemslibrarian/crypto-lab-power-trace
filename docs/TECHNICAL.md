@@ -115,14 +115,10 @@ general trace-count law. See [Brier, Clavier and Olivier, §§2–4](https://doi
 
 ## 6. Trace alignment (resync)
 
-Random horizontal jitter makes the leak sample land in a different column on each
-trace, so CPA correlates against a moving target and collapses. Because the
-operation envelope is consistent across traces, the attacker cross-correlates each
-trace against a reference and undoes the shift (`src/attack/align.ts`,
-`alignTraces`). This is the elementary form of the alignment/resynchronization
-step (SAD / cross-correlation) that is standard trace preprocessing. Jitter raises
-effort (an alignment pass), not outcome — which is why misalignment alone is not
-counted as a real countermeasure.
+Exhibit 4 assigns each synthetic trace one of 17 shifts, from −8 through +8
+samples. Multiple traces can share a shift. The two displayed rankings describe
+the fixed synthetic dataset before and after resynchronization. A single paired
+trial cannot measure the cost or security of misalignment as a hardware defense.
 
 ## 7. Countermeasures (and their honest scope)
 
