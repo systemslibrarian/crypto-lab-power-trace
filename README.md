@@ -161,11 +161,11 @@ Local a11y preview runs on port **4288** (`npm run preview -- --port 4288 --stri
 - **Unit tests** (Vitest), colocated as `src/**/*.test.ts`, including the cache-line model,
   all passing.
 - **Spec KATs:** 3 FIPS-197 AES-128 known-answer encryption vectors (`src/aes/aes.test.ts`),
-  plus FIPS-197 S-box and key-expansion checks. The attack tests prove CPA recovers the key
-  byte, the comparison observes distinct DPA and CPA checkpoints, the fixed jitter and resync trials have different outcomes, and masking
-  decorrelates the first-order leak, and SPA reads the exponent off the operation trace.
+  plus FIPS-197 S-box and key-expansion checks. The simulation fixtures check the configured byte’s observed CPA rank, the sampled DPA and CPA checkpoints,
+  the fixed jitter and resynchronization comparison, the masked trial’s first-order ranking, and the operation trace
+  used in the SPA exercise.
 - **Behavior E2E** (`e2e/behavior.spec.ts`): Playwright drives the shipped UI to verify the
-  teaching outcomes — CPA recovers `0x2B`, the verdict flips as trace count climbs, the configured byte moves to rank one after resynchronization in the fixed fixture, masking defeats first-order CPA, a permalink
+  teaching outcomes — CPA recovers `0x2B`, the verdict flips as trace count climbs, the configured byte moves to rank one after resynchronization in the fixed fixture, the masked first-order trial is unresolved in the fixed sample, a permalink
   restores the exact figure, the example CSV round-trips through the real import pipeline and
   recovers `0x2B`, and the theme choice persists across reload.
 - **Accessibility gate:** `@axe-core/playwright` scans the production build for zero WCAG
