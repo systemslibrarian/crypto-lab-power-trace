@@ -100,7 +100,7 @@ test.describe("Simulated cache-line exhibit", () => {
     await page.locator("#cache-plaintext").fill("GG");
     await page.locator("#cache-run").click();
     await expect(page.locator("#cache-status"))
-      .toContainText("Enter exactly one hexadecimal byte");
+      .toContainText("Enter one hexadecimal byte");
   });
 });
 

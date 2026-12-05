@@ -12,8 +12,8 @@ export function cacheSection(keyByte: number): HTMLElement {
     spellcheck: false,
   }) as HTMLInputElement;
   const run = el("button", { id: "cache-run", type: "button" }, ["Compare line observations"]);
-  const indexedStrip = el("div", { class: "cache-strip", role: "img" });
-  const uniformStrip = el("div", { class: "cache-strip", role: "img" });
+  const indexedStrip = el("div", { class: "cache-strip" });
+  const uniformStrip = el("div", { class: "cache-strip" });
   const indexedOutcome = el("p", { id: "cache-indexed-result", class: "cache-result" });
   const uniformOutcome = el("p", { id: "cache-uniform-result", class: "cache-result" });
   const status = el("p", { id: "cache-status", class: "note", role: "status", "aria-live": "polite" });
@@ -23,13 +23,25 @@ export function cacheSection(keyByte: number): HTMLElement {
     strip.replaceChildren(...Array.from({ length: LINE_COUNT }, (_, line) =>
       el("span", { class: `cache-line${visible.has(line) ? " observed" : ""}` }, [String(line)]),
     ));
+    strip.setAttribute("role", "img");
     strip.setAttribute("aria-label", `Table lines observed: ${lines.join(", ")}`);
+  }
+
+  function clearResult(message: string): void {
+    for (const strip of [indexedStrip, uniformStrip]) {
+      strip.replaceChildren();
+      strip.removeAttribute("role");
+      strip.removeAttribute("aria-label");
+    }
+    indexedOutcome.textContent = "";
+    uniformOutcome.textContent = "";
+    status.textContent = message;
   }
 
   function compare(): void {
     const raw = plaintext.value.trim();
     if (!/^[0-9a-f]{1,2}$/i.test(raw)) {
-      status.textContent = "Enter exactly one hexadecimal byte (00–FF).";
+      clearResult("Enter one hexadecimal byte (00–FF).");
       return;
     }
     const p = Number.parseInt(raw, 16);
@@ -45,6 +57,7 @@ export function cacheSection(keyByte: number): HTMLElement {
   }
 
   run.addEventListener("click", compare);
+  plaintext.addEventListener("input", () => clearResult("Input changed. Compare line observations to show a result."));
   plaintext.addEventListener("change", compare);
   queueMicrotask(compare);
 
@@ -52,7 +65,7 @@ export function cacheSection(keyByte: number): HTMLElement {
     el("span", { class: "step" }, ["Exhibit 8 — a different leakage channel"]),
     el("h2", { id: "cache-title" }, ["What a table lookup can reveal through a cache line"]),
     el("p", { class: "note" }, [
-      "Simulated cache observation, not a browser timing measurement. Imagine an older AES T-table with 4-byte entries and hypothetical 64-byte cache lines: 16 indices share a line. In the first round, the lookup index for one byte is plaintext ⊕ key byte. An ideal observer sees which line was touched, not the exact index.",
+      "Simulated cache observation, not a browser timing measurement. Imagine an older AES T-table with 4-byte entries and hypothetical 64-byte cache lines: 16 indices share a line. In this model the lookup index comes from XORing the plaintext byte with its cipher-key byte in the initial AddRoundKey, before numbered round 1. An ideal observer sees which line was touched, not the exact index.",
     ]),
     el("div", { class: "controls" }, [
       el("div", { class: "control-row" }, [
