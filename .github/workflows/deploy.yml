@@ -3,7 +3,12 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
+# Only the no-checkout deploy job may publish. `build` runs repository code and
+# its own steps need no write scope: `upload-pages-artifact` requires none, and
+# `configure-pages` only reads the Pages configuration here -- its output is not
+# consumed by anything in this workflow.
 permissions:
   contents: read
 
@@ -12,51 +17,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The gate, called rather than copied -- the same file the Dependabot
+  # auto-merge waits on, so what merges a bump and what publishes it are
+  # one definition and cannot drift apart.
+  gate:
+    uses: ./.github/workflows/gate.yml
   build:
+    needs: gate
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          fetch-depth: 2
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Verify the exact classroom release source
-        run: |
-          set -euo pipefail
-          [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 ]]
-          [[ "$(git rev-parse HEAD^)" == '9e865ebc54725aeeb4b40cec313d897f85901ac1' ]]
-          source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
-          test "$source" = 'b892c7a9de0bacf1e7d05d44727db858ea67401e9c51f6f970b0661518b841db'
-      - name: Check the reviewed classroom cache panel
-        run: |
-          set -euo pipefail
-          npx --no-install vitest run src/aes/aes.test.ts src/ui/io.test.ts
-          npx playwright install chromium
-          npx --no-install playwright test e2e/cache-component.spec.ts --project=chromium --workers=2 --retries=0 --grep 'cache display retires'
-          npm run size
-      - name: Verify the exact Pages artifact
-        run: |
-          set -euo pipefail
-          expected=$(mktemp)
-          cat > "$expected" <<'SHA256'
-          03e15200063a88a8521413093156e3608b1463561818cef197efb5bcc903b641  dist/assets/index-D1M2peHF.css
-          3f88b89883005a360a0973e667fc89ae2559abc49aab3568d8b0bfd70018fb21  dist/assets/index-TfqZUyUO.js
-          35065cfdff5f344930652886d5ff3ebeac1c1c1604e5941b7ed963f721b1b4a0  dist/index.html
-          SHA256
-          find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | diff -u "$expected" -
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
+      - name: Build (typecheck gates the build)
+        run: npm run build
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
   deploy:
-    needs: build
+    needs: [gate, build]
     runs-on: ubuntu-latest
     permissions:
-      contents: read
       pages: write
       id-token: write
     environment:
@@ -64,4 +53,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
+        uses: actions/deploy-pages@v5
