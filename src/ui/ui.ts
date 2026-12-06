@@ -126,9 +126,8 @@ export function spaSection(): HTMLElement {
     let exp: bigint;
     try {
       const entered = input.value.trim();
-      if (!entered) throw new Error();
+      if (!/^(?:\+?\d+|0x[\da-f]+|0b[01]+)$/i.test(entered)) throw new Error();
       exp = BigInt(entered);
-      if (exp < 0n) throw new Error();
     } catch {
       clearResult("Enter a non-negative integer (decimal, 0x…, or 0b…).");
       return;

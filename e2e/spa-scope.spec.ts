@@ -40,10 +40,12 @@ test("the modular exponent lesson labels the drawing and the RSA private key", a
     .toHaveAttribute("href", "https://www.rfc-editor.org/rfc/rfc8017.html#section-3.2");
   await expect(lesson.getByRole("img", { name: /Simulated square-and-multiply trace/ })).toBeVisible();
 
-  await lesson.getByLabel("Secret exponent").fill("-");
-  await lesson.getByRole("button", { name: "Draw the simulated trace" }).press("Enter");
-  await expect(lesson.getByRole("status")).toHaveText("Enter a non-negative integer (decimal, 0x…, or 0b…).");
-  await expect(lesson.locator("#spa-table")).toBeEmpty();
+  for (const invalid of ["-", "0o17", "0x", "0b12"]) {
+    await lesson.getByLabel("Secret exponent").fill(invalid);
+    await lesson.getByRole("button", { name: "Draw the simulated trace" }).press("Enter");
+    await expect(lesson.getByRole("status")).toHaveText("Enter a non-negative integer (decimal, 0x…, or 0b…).");
+    await expect(lesson.locator("#spa-table")).toBeEmpty();
+  }
   const { violations } = await new AxeBuilder({ page }).include("main")
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   expect(violations).toEqual([]);
