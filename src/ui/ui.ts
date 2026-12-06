@@ -152,17 +152,17 @@ export function spaSection(): HTMLElement {
 
     const match = recovered.value === exp;
     status.textContent =
-      `Read ${trace.bits.length} bits straight off the widths — square-then-multiply is a 1, a lone square is a 0: ` +
+      "Readout from the recorded operation labels. A square followed by a multiply marks 1. A square alone marks 0. " +
       `${recovered.bits.join("")} = ${recovered.value} (decimal). ${match ? "Matches the secret exponent exactly" : "Mismatch"}. ` +
-      `The drawing uses fixed widths assigned by operation type.`;
+      "The drawing represents the same operation sequence with fixed widths.";
 
     table.replaceChildren(
       el("details", { class: "data" }, [
         el("summary", {}, ["Operation sequence (table)"]),
         el("div", { class: "tablewrap", role: "region", tabindex: "0", "aria-label": "SPA operation sequence" }, [
           el("table", {}, [
-            el("caption", {}, [`base^exp mod ${MOD} = ${trace.value}`]),
-            el("thead", {}, [el("tr", {}, [th("Step"), th("Operation"), th("Bit index"), th("Reads as")])]),
+            el("caption", {}, [`${BASE}^${exp} mod ${MOD} = ${trace.value}`]),
+            el("thead", {}, [el("tr", {}, [th("Step"), th("Operation"), th("Bit index (left to right)")])]),
             el(
               "tbody",
               {},
@@ -171,7 +171,6 @@ export function spaSection(): HTMLElement {
                   el("th", { scope: "row" }, [String(i + 1)]),
                   td(op.kind),
                   td(String(op.bit)),
-                  td(op.kind === "multiply" ? "1" : "·"),
                 ]),
               ),
             ),

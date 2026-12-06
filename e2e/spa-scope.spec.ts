@@ -50,3 +50,27 @@ test("the modular exponent lesson labels the drawing and the RSA private key", a
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   expect(violations).toEqual([]);
 });
+
+test("the known-exponent drawing identifies where the bit readout comes from", async ({ page }) => {
+  await page.addInitScript(() => {
+    // The page also queues separate analysis exhibits. Start only this control.
+    window.queueMicrotask = () => {};
+  });
+  await page.goto(".");
+  const lesson = page.locator("section").filter({ has: page.locator("#spa-exp") });
+  const exponent = lesson.getByLabel("Secret exponent");
+  await exponent.fill("5");
+  await expect(lesson.locator("#spa-table")).toBeEmpty();
+  await lesson.getByRole("button", { name: "Draw the simulated trace" }).click();
+  await expect(lesson.getByRole("status")).toContainText("Readout from the recorded operation labels");
+  await expect(lesson.getByRole("status")).toContainText("101 = 5 (decimal)");
+  await lesson.getByText("Operation sequence (table)", { exact: true }).click();
+  await expect(lesson.getByRole("caption")).toHaveText("3^5 mod 3233 = 243");
+  await expect(lesson.getByRole("columnheader", { name: "Bit index (left to right)" })).toBeVisible();
+  await expect(lesson.getByRole("columnheader", { name: "Reads as" })).toHaveCount(0);
+  await exponent.fill("0");
+  await expect(lesson.locator("#spa-table")).toBeEmpty();
+  await lesson.getByRole("button", { name: "Draw the simulated trace" }).click();
+  await lesson.getByText("Operation sequence (table)", { exact: true }).click();
+  await expect(lesson.getByRole("caption")).toHaveText("3^0 mod 3233 = 1");
+});
