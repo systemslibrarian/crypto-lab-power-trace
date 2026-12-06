@@ -64,7 +64,7 @@ function hero(): HTMLElement {
     el("aside", { class: "cl-hero-why", "aria-label": "Why it matters" }, [
       el("span", { class: "cl-hero-why-label" }, ["WHY IT MATTERS"]),
       el("p", { class: "cl-hero-why-text" }, [
-        "Constant-time execution does not by itself prevent power or EM leakage. This teaching model assumes constant-time execution but data-dependent power; protecting real devices also requires appropriate side-channel countermeasures.",
+        "Constant-time execution alone cannot prevent power or EM leakage. The simulated AES traces model data-dependent power without modeling timing. The separate modular exponentiation exhibit draws differences in the operation sequence.",
       ]),
     ]),
   ]);
@@ -107,8 +107,8 @@ export function spaSection(): HTMLElement {
     "aria-label": "Secret exponent (decimal, 0x hex, or 0b binary)",
     spellcheck: false,
   }) as HTMLInputElement;
-  const runBtn = el("button", { id: "spa-run", type: "button" }, ["Capture one trace & read it"]);
-  const canvas = el("canvas", { id: "spa-canvas", role: "img", "aria-label": "Power trace of square-and-multiply exponentiation (press the button to render)" }) as HTMLCanvasElement;
+  const runBtn = el("button", { id: "spa-run", type: "button" }, ["Draw the simulated trace"]);
+  const canvas = el("canvas", { id: "spa-canvas", role: "img", "aria-label": "Simulated square-and-multiply trace (press the button to render)" }) as HTMLCanvasElement;
   const bitRow = el("div", { id: "spa-bits", class: "bit-read" });
   const status = statusRegion("spa-status");
   const table = el("div", { id: "spa-table" });
@@ -138,7 +138,7 @@ export function spaSection(): HTMLElement {
     redraw((ctx, w, h, c) => drawSpaTrace(ctx, w, h, c, trace.ops));
     setAria(
       canvas,
-      `Power trace of square-and-multiply for a ${trace.bits.length}-bit exponent: ${trace.ops.length} operations, short squares and long multiplies in sequence.`,
+      `Simulated square-and-multiply trace for a ${trace.bits.length}-bit exponent: ${trace.ops.length} operations drawn with fixed widths, narrow for squares and wide for multiplies.`,
     );
 
     bitRow.replaceChildren(
@@ -155,7 +155,7 @@ export function spaSection(): HTMLElement {
     status.textContent =
       `Read ${trace.bits.length} bits straight off the widths — square-then-multiply is a 1, a lone square is a 0: ` +
       `${recovered.bits.join("")} = ${recovered.value} (decimal). ${match ? "Matches the secret exponent exactly" : "Mismatch"}. ` +
-      `One trace, no averaging. In RSA this exponent is the private key.`;
+      `The drawing uses fixed widths assigned by operation type.`;
 
     table.replaceChildren(
       el("details", { class: "data" }, [
@@ -190,9 +190,11 @@ export function spaSection(): HTMLElement {
     el("span", { class: "step" }, ["Exhibit 1 — Simple Power Analysis"]),
     el("h2", {}, ["Read a secret exponent off a single trace"]),
     el("p", { class: "note" }, [
-      "Square-and-multiply exponentiation (the core of textbook RSA) squares on every exponent bit and multiplies only when the bit is 1. A square and a multiply take different amounts of work, so they look different on the power rail. No statistics — one trace, read with your eyes. (The exponentiation is real BigInt maths; the arithmetic itself lives in ",
+      "This square-and-multiply example squares on every exponent bit and multiplies only when the bit is 1. The browser records the operation sequence and assigns fixed drawing widths to squares and multiplies. It measures neither time nor electrical activity. The exponent is a classroom input. An RSA private key in its basic form contains the modulus n and the private exponent d (",
+      el("a", { href: "https://www.rfc-editor.org/rfc/rfc8017.html#section-3.2" }, ["RFC 8017 §3.2"]),
+      "). For more on the arithmetic, see ",
       el("a", { href: "https://systemslibrarian.github.io/crypto-lab-rsa-educational/" }, ["crypto-lab-rsa-educational"]),
-      ".)",
+      ".",
     ]),
     el("div", { class: "controls" }, [
       el("div", { class: "control-row" }, [
@@ -201,7 +203,7 @@ export function spaSection(): HTMLElement {
       ]),
     ]),
     el("div", { class: "btn-row" }, [runBtn]),
-    el("figure", {}, [el("figcaption", {}, [`One power trace of 3^exp mod ${MOD} — square-and-multiply`]), canvas]),
+    el("figure", {}, [el("figcaption", {}, [`Simulated operation trace for 3^exp mod ${MOD}`]), canvas]),
     bitRow,
     status,
     table,

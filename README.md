@@ -35,9 +35,10 @@ is to show *why the class of attack works*, not to break any specific hardware.
 
 ## Exhibits
 
-1. **Simple Power Analysis** — read a secret exponent off a *single* trace of
-   square-and-multiply modular exponentiation. Squares are short, multiplies are long;
-   square-then-multiply is a 1, a lone square is a 0. No statistics. The hook.
+1. **Simple Power Analysis** — read a classroom exponent from a simulated trace of
+   square-and-multiply modular exponentiation. The plot assigns fixed widths to the
+   recorded operations and takes no timing or power measurements. The basic RSA private
+   key contains both the modulus and the private exponent ([RFC 8017 §3.2](https://www.rfc-editor.org/rfc/rfc8017.html#section-3.2)).
 2. **Correlation Power Analysis (the headline)** — for each of the 256 guesses of key
    byte 0, predict `HW(SBox(p ⊕ k))` and correlate against the measured power. Drag the
   trace-count and noise sliders or change the **seed** to compare simulated samples.

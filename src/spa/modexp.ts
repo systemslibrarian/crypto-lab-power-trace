@@ -9,13 +9,12 @@
  *     result = result^2 mod m         // a SQUARE — happens every bit
  *     if bit == 1: result = result·b mod m   // a MULTIPLY — only when bit is 1
  *
- * A squaring and a multiply take different amounts of work, so they look different
- * on the power rail. You don't need statistics or averaging — one trace, read with
- * your eyes: SQUARE-MULTIPLY is a 1, a lone SQUARE is a 0. The exponent (the RSA
- * private key, in the real thing) walks straight off the waveform.
+ * The classroom plot draws the recorded squares and multiplies with fixed widths.
+ * The sequence represents the entered exponent. A basic RSA private key contains
+ * a modulus and a private exponent (RFC 8017 §3.2).
  *
- * The modexp here is real (BigInt). The per-operation durations are a model of how
- * long each op takes; see crypto-lab-rsa-educational for the arithmetic itself.
+ * The modexp here is real (BigInt). The plot uses assigned widths, with no timing
+ * or power measurements.
  */
 
 export type OpKind = "square" | "multiply";
