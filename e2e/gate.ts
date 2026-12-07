@@ -928,7 +928,7 @@ export async function driveAllStates(page: Page, theme: string): Promise<void> {
   await page.click("#spa-run");
   await expect(page.locator("#spa-bits .bit-cell")).toHaveCount(14);
   await expect(page.locator("#spa-bits .bit-cell.one")).toHaveCount(14);
-  await expect(page.locator("#spa-status")).toContainText("Matches the secret exponent exactly");
+  await expect(page.locator("#spa-status")).toContainText("Matches the entered exponent exactly");
   await scanAt("SPA read off a 14-bit exponent, every bit a 1");
 
   await openAllDisclosures(page);

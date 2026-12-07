@@ -43,7 +43,7 @@ test("the modular exponent lesson labels the drawing and the RSA private key", a
   await expect(lesson.getByRole("img", { name: /Simulated square-and-multiply trace/ })).toBeVisible();
 
   for (const invalid of ["-", "0o17", "0x", "0b12"]) {
-    await lesson.getByLabel("Secret exponent").fill(invalid);
+    await lesson.getByLabel("Classroom exponent").fill(invalid);
     await lesson.getByRole("button", { name: "Draw the simulated trace" }).press("Enter");
     await expect(lesson.getByRole("status")).toHaveText("Enter a non-negative integer (decimal, 0x…, or 0b…).");
     await expect(lesson.locator("#spa-table")).toBeEmpty();
@@ -60,7 +60,7 @@ test("the known-exponent drawing identifies where the bit readout comes from", a
   });
   await page.goto(".");
   const lesson = page.locator("section").filter({ has: page.locator("#spa-exp") });
-  const exponent = lesson.getByLabel("Secret exponent");
+  const exponent = lesson.getByLabel("Classroom exponent");
   await exponent.fill("5");
   await expect(lesson.locator("#spa-table")).toBeEmpty();
   await lesson.getByRole("button", { name: "Draw the simulated trace" }).click();
@@ -68,6 +68,15 @@ test("the known-exponent drawing identifies where the bit readout comes from", a
   await expect(lesson.getByRole("status")).toContainText("101 = 5 (decimal)");
   await lesson.getByText("Operation sequence (table)", { exact: true }).click();
   await expect(lesson.getByRole("caption")).toHaveText("3^5 mod 3233 = 243");
+  const table = lesson.locator("#spa-table");
+  const ordinaryRows = await table.locator("tbody tr").count();
+  await exponent.fill("0b000101");
+  await lesson.getByRole("button", { name: "Draw the simulated trace" }).click();
+  await lesson.getByText("Operation sequence (table)", { exact: true }).click();
+  await expect(lesson.getByRole("caption")).toHaveText("3^5 mod 3233 = 243");
+  await expect(table.locator("tbody tr")).toHaveCount(ordinaryRows);
+  await expect(exponent).toHaveAccessibleDescription(/Leading zeros do not add steps/);
+  await expect(lesson).toContainText("The cache exercise separately models memory addresses.");
   await expect(lesson.getByRole("columnheader", { name: "Bit index (left to right)" })).toBeVisible();
   await expect(lesson.getByRole("columnheader", { name: "Reads as" })).toHaveCount(0);
   await exponent.fill("0");

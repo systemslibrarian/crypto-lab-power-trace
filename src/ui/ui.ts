@@ -106,7 +106,7 @@ export function spaSection(): HTMLElement {
     type: "text",
     id: "spa-exp",
     value: "0b110101101",
-    "aria-label": "Secret exponent (decimal, 0x hex, or 0b binary)",
+    "aria-label": "Classroom exponent (decimal, 0x hex, or 0b binary)",
     "aria-describedby": "spa-limit",
     spellcheck: false,
   }) as HTMLInputElement;
@@ -165,7 +165,7 @@ export function spaSection(): HTMLElement {
     const match = recovered.value === exp;
     status.textContent =
       "Readout from the recorded operation labels. A square followed by a multiply marks 1. A square alone marks 0. " +
-      `${recovered.bits.join("")} = ${recovered.value} (decimal). ${match ? "Matches the secret exponent exactly" : "Mismatch"}. ` +
+      `${recovered.bits.join("")} = ${recovered.value} (decimal). ${match ? "Matches the entered exponent exactly" : "Mismatch"}. ` +
       "The drawing represents the same operation sequence with fixed widths.";
 
     table.replaceChildren(
@@ -211,12 +211,12 @@ export function spaSection(): HTMLElement {
     ]),
     el("div", { class: "controls" }, [
       el("div", { class: "control-row" }, [
-        el("label", { for: "spa-exp" }, ["Secret exponent"]),
+        el("label", { for: "spa-exp" }, ["Classroom exponent"]),
         input,
       ]),
     ]),
     el("p", { class: "note", id: "spa-limit" }, [
-      `Enter a non-negative exponent of at most ${maxBits} bits and ${maxInputLength} characters, including any prefix.`,
+      `Enter a non-negative exponent of at most ${maxBits} bits and ${maxInputLength} characters, including any prefix. Leading zeros do not add steps. Zero is drawn as one bit.`,
     ]),
     el("div", { class: "btn-row" }, [runBtn]),
     el("figure", {}, [el("figcaption", {}, [`Simulated operation trace for 3^exp mod ${MOD}`]), canvas]),
@@ -224,7 +224,7 @@ export function spaSection(): HTMLElement {
     status,
     table,
     el("p", { class: "note" }, [
-      "This readout starts with operation labels supplied by the simulator. Inferring which operations a real device performed requires separate evidence that its measurements distinguish them. The remaining exhibits use a different model: they keep the operation sequence fixed and simulate how data can affect the signal.",
+      "This readout starts with operation labels supplied by the simulator. Inferring which operations a real device performed requires separate evidence that its measurements distinguish them. The power analysis exercises model how data values affect the signal. The cache exercise separately models memory addresses.",
     ]),
   ]);
 }
