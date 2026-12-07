@@ -73,4 +73,26 @@ test("the known-exponent drawing identifies where the bit readout comes from", a
   await lesson.getByRole("button", { name: "Draw the simulated trace" }).click();
   await lesson.getByText("Operation sequence (table)", { exact: true }).click();
   await expect(lesson.getByRole("caption")).toHaveText("3^0 mod 3233 = 1");
+  await expect(exponent).toHaveAccessibleDescription(/at most 128 bits/);
+  await exponent.fill("0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF");
+  await lesson.getByRole("button", { name: "Draw the simulated trace" }).click();
+  await lesson.getByText("Operation sequence (table)", { exact: true }).click();
+  await expect(lesson.getByRole("caption")).toHaveText("3^340282366920938463463374607431768211455 mod 3233 = 2927");
+
+  for (const [input, reason] of [
+    ["0x100000000000000000000000000000000", "at most 128 bits"],
+    ["0b1" + "0".repeat(128), "at most 130 characters"],
+  ]) {
+    await exponent.fill(input);
+    await expect(lesson.locator("#spa-table")).toBeEmpty();
+    await lesson.getByRole("button", { name: "Draw the simulated trace" }).click();
+    await expect(exponent).toHaveValue(input);
+    await expect(exponent).toHaveAttribute("aria-invalid", "true");
+    await expect(lesson.getByRole("status")).toContainText(reason);
+    await expect(lesson.locator("#spa-table")).toBeEmpty();
+  }
+  await exponent.fill("0b101");
+  await lesson.getByRole("button", { name: "Draw the simulated trace" }).click();
+  await expect(exponent).not.toHaveAttribute("aria-invalid", "true");
+  await expect(lesson.getByRole("status")).toContainText("101 = 5 (decimal)");
 });

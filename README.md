@@ -37,8 +37,9 @@ is to show *why the class of attack works*, not to break any specific hardware.
 
 1. **Simple Power Analysis** — read a classroom exponent from a simulated trace of
    square-and-multiply modular exponentiation. The readout uses the recorded operation
-   labels. The plot assigns fixed widths to the
-   recorded operations and takes no timing or power measurements. The basic RSA private
+   labels. The plot assigns fixed widths to the recorded operations. It takes no timing
+   or power measurements. The classroom control accepts up to 128 bits and 130 characters
+   including a prefix so the readout and table stay bounded. The basic RSA private
    key contains both the modulus and the private exponent ([RFC 8017 §3.2](https://www.rfc-editor.org/rfc/rfc8017.html#section-3.2)).
 2. **Correlation Power Analysis (the headline)** — for each of the 256 guesses of key
    byte 0, predict `HW(SBox(p ⊕ k))` and correlate against the measured power. Drag the

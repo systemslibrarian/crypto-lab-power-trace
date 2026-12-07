@@ -99,12 +99,15 @@ function intro(): HTMLElement {
 export function spaSection(): HTMLElement {
   const BASE = 3n;
   const MOD = 3233n;
+  const maxBits = 128;
+  const maxInputLength = maxBits + 2;
   const awaitingRun = "No trace for the current exponent. Run the exhibit to render one.";
   const input = el("input", {
     type: "text",
     id: "spa-exp",
     value: "0b110101101",
     "aria-label": "Secret exponent (decimal, 0x hex, or 0b binary)",
+    "aria-describedby": "spa-limit",
     spellcheck: false,
   }) as HTMLInputElement;
   const runBtn = el("button", { id: "spa-run", type: "button" }, ["Draw the simulated trace"]);
@@ -123,15 +126,24 @@ export function spaSection(): HTMLElement {
   }
 
   function run(): void {
-    let exp: bigint;
-    try {
-      const entered = input.value.trim();
-      if (!/^(?:\+?\d+|0x[\da-f]+|0b[01]+)$/i.test(entered)) throw new Error();
-      exp = BigInt(entered);
-    } catch {
+    const entered = input.value.trim();
+    if (entered.length > maxInputLength) {
+      input.setAttribute("aria-invalid", "true");
+      clearResult(`Use at most ${maxInputLength} characters, including any prefix. No trace was drawn.`);
+      return;
+    }
+    if (!/^(?:\+?\d+|0x[\da-f]+|0b[01]+)$/i.test(entered)) {
+      input.setAttribute("aria-invalid", "true");
       clearResult("Enter a non-negative integer (decimal, 0x…, or 0b…).");
       return;
     }
+    const exp = BigInt(entered);
+    if (exp >= (1n << BigInt(maxBits))) {
+      input.setAttribute("aria-invalid", "true");
+      clearResult(`Use an exponent of at most ${maxBits} bits. No trace was drawn.`);
+      return;
+    }
+    input.removeAttribute("aria-invalid");
     const trace = spaExponentiate(BASE, exp, MOD);
     const recovered = readExponentFromOps(trace.ops);
     redraw((ctx, w, h, c) => drawSpaTrace(ctx, w, h, c, trace.ops));
@@ -180,13 +192,16 @@ export function spaSection(): HTMLElement {
     );
   }
 
-  input.addEventListener("input", () => clearResult(awaitingRun));
+  input.addEventListener("input", () => {
+    input.removeAttribute("aria-invalid");
+    clearResult(awaitingRun);
+  });
   runBtn.addEventListener("click", run);
   queueMicrotask(run);
 
   return el("section", { class: "panel" }, [
     el("span", { class: "step" }, ["Exhibit 1 — Simple Power Analysis"]),
-    el("h2", {}, ["Read a secret exponent off a single trace"]),
+    el("h2", {}, ["Read a classroom exponent from an operation log"]),
     el("p", { class: "note" }, [
       "This square-and-multiply example squares on every exponent bit and multiplies only when the bit is 1. The browser records the operation sequence and assigns fixed drawing widths to squares and multiplies. It measures neither time nor electrical activity. The exponent is a classroom input. An RSA private key in its basic form contains the modulus n and the private exponent d (",
       el("a", { href: "https://www.rfc-editor.org/rfc/rfc8017.html#section-3.2" }, ["RFC 8017 §3.2"]),
@@ -199,6 +214,9 @@ export function spaSection(): HTMLElement {
         el("label", { for: "spa-exp" }, ["Secret exponent"]),
         input,
       ]),
+    ]),
+    el("p", { class: "note", id: "spa-limit" }, [
+      `Enter a non-negative exponent of at most ${maxBits} bits and ${maxInputLength} characters, including any prefix.`,
     ]),
     el("div", { class: "btn-row" }, [runBtn]),
     el("figure", {}, [el("figcaption", {}, [`Simulated operation trace for 3^exp mod ${MOD}`]), canvas]),
