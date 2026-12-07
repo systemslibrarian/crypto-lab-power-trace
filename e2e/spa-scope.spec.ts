@@ -35,6 +35,8 @@ test("the modular exponent lesson labels the drawing and the RSA private key", a
   const lesson = page.locator("main");
   await expect(lesson).toContainText("assigns fixed drawing widths");
   await expect(lesson).toContainText("It measures neither time nor electrical activity");
+  await expect(lesson).toContainText("This readout starts with operation labels supplied by the simulator.");
+  await expect(lesson).toContainText("requires separate evidence that its measurements distinguish them");
   await expect(lesson).toContainText("the modulus n and the private exponent d");
   await expect(lesson.getByRole("link", { name: "RFC 8017 §3.2" }))
     .toHaveAttribute("href", "https://www.rfc-editor.org/rfc/rfc8017.html#section-3.2");

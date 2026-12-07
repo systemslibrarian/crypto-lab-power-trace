@@ -27,7 +27,7 @@ export interface Op {
 export interface SpaTrace {
   value: bigint; // base^exp mod modulus — the genuine result
   bits: number[]; // exponent bits, MSB first
-  ops: Op[]; // the operation sequence a single power trace would reveal
+  ops: Op[]; // the operation labels recorded by the simulator
 }
 
 /** Exponent bits, most-significant first (empty exponent 0 -> [0]). */

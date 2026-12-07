@@ -224,11 +224,7 @@ export function spaSection(): HTMLElement {
     status,
     table,
     el("p", { class: "note" }, [
-      'This is the hook and the "what this isn\'t": SPA reads structure off one trace. The rest of the lab is about the harder case — when the secret does not change the ',
-      el("em", {}, ["control flow"]),
-      " at all, only the ",
-      el("em", {}, ["data"]),
-      ", and you need statistics to pull it out.",
+      "This readout starts with operation labels supplied by the simulator. Inferring which operations a real device performed requires separate evidence that its measurements distinguish them. The remaining exhibits use a different model: they keep the operation sequence fixed and simulate how data can affect the signal.",
     ]),
   ]);
 }
