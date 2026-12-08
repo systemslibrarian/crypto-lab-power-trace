@@ -299,7 +299,8 @@ export function cpaSection(): HTMLElement {
     const res = cpaAttack(ts, n);
     lastRes = res;
     const rank = res.ranking.indexOf(KEY_BYTE) + 1;
-    const isRecovered = res.best === KEY_BYTE;
+    const uniqueLeader = hasUniqueLeadingScore(res);
+    const isRecovered = uniqueLeader && res.best === KEY_BYTE;
 
     // Keep the URL a live permalink to the current figure (no navigation).
     history.replaceState(null, "", encodeHashState({ traces: n, noise, seed }));
@@ -308,7 +309,8 @@ export function cpaSection(): HTMLElement {
     setAria(
       canvas,
       `Peak correlation for all 256 key-byte guesses at ${n} traces. The true byte ${hex(KEY_BYTE)} ` +
-        (isRecovered ? `stands alone at correlation ${fmt(res.scores[KEY_BYTE], 2)} — recovered.` : `ranks #${rank}, not yet separated from the pack.`),
+        (isRecovered ? `stands alone at correlation ${fmt(res.scores[KEY_BYTE], 2)} — recovered.` :
+          !uniqueLeader ? "has no unique leading score to establish recovery." : `ranks #${rank}, not yet separated from the pack.`),
     );
 
     const sep = cpaSeparation(ts, geometric(10, Math.max(20, n), 8));
@@ -331,10 +333,11 @@ export function cpaSection(): HTMLElement {
     verdictInd.className = "indicator " + (isRecovered ? "alarm" : "neutral");
     verdictInd.replaceChildren(
       el("span", { class: "ind-label" }, ["Security verdict"]),
-      el("p", { class: "ind-value" }, [isRecovered ? "⚠ Key byte leaked" : "Not yet recovered"]),
+      el("p", { class: "ind-value" }, [isRecovered ? "⚠ Key byte leaked" : uniqueLeader ? "Not yet recovered" : "Inconclusive"]),
       el("p", { class: "ind-sub" }, [
         isRecovered
           ? `Byte 0 of the configured AES-128 cipher key ranked first at ${n} simulated power traces. The cipher key supplies the initial AddRoundKey. AES uses the next expanded words in the first numbered round. This is a result from the configured leakage model.`
+          : !uniqueLeader ? "There is no unique leading score. The sorted position alone does not establish recovery."
           : `The top guess is ${hex(res.best)} (peak absolute correlation ${fmt(res.scores[res.best], 2)}). The configured byte ranks #${rank} of 256 at ${n} traces.`,
       ]),
     );
@@ -409,14 +412,15 @@ export function cpaSection(): HTMLElement {
   });
   jsonBtn.addEventListener("click", () => {
     if (!lastRes) return;
+    const isRecovered = hasUniqueLeadingScore(lastRes) && lastRes.best === KEY_BYTE;
     const payload = {
       lab: "crypto-lab-power-trace",
       attack: "CPA (Brier-Clavier-Olivier 2004)",
       settings: { traces: Number(traceSlider.value), noise: Number(noiseSlider.value) / 10, seed: currentSeed() },
       target: { key_byte_index: 0, true_byte_hex: hex(KEY_BYTE) },
       result: {
-        recovered_byte_hex: lastRes.best === KEY_BYTE ? hex(KEY_BYTE) : null,
-        recovered: lastRes.best === KEY_BYTE,
+        recovered_byte_hex: isRecovered ? hex(KEY_BYTE) : null,
+        recovered: isRecovered,
         true_byte_rank: lastRes.ranking.indexOf(KEY_BYTE) + 1,
         peak_correlation: Number(lastRes.scores[lastRes.best].toFixed(6)),
       },

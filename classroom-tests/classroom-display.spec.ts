@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-async function mountFixture(page: import("@playwright/test").Page, sections: readonly string[], topScores = [0.9, 0.8]) {
+async function mountFixture(page: import("@playwright/test").Page, sections: readonly string[], topScores = [0.9, 0.8], competingByte = 1) {
   // Use the production display with a supplied trace. The test exercises UI
   // state and accessibility independently of the other exhibit computations.
   await page.route("**/src/main.ts", route => route.fulfill({
@@ -25,10 +25,9 @@ async function mountFixture(page: import("@playwright/test").Page, sections: rea
     body: `
       export function cpaAttack() {
         const scores = new Float64Array(256);
-        scores[1] = ${topScores[0]};
+        scores[${competingByte}] = ${topScores[0]};
         scores[0x2b] = ${topScores[1]};
-        const pair = scores[1] >= scores[0x2b] ? [1, 0x2b] : [0x2b, 1];
-        const ranking = [...pair, ...Array.from({length: 256}, (_, i) => i).filter(i => i !== 1 && i !== 0x2b)];
+        const ranking = Array.from({length: 256}, (_, i) => i).sort((a, b) => scores[b] - scores[a]);
         return {scores, ranking, best: ranking[0]};
       }
       export function cpaSeparation() { return []; }
@@ -108,6 +107,25 @@ test("a competing guess and capped comparisons stay unresolved", async ({ page }
   await expect(page.locator("#noise-status")).toContainText("No tested setting reached rank one");
   await page.locator("#dpacpa-run").click();
   await expect(page.locator("#dpacpa-status")).toContainText("no rank-one result observed through the 8,000-trace cap");
+});
+
+test("a tied first-place score stays unresolved in the simulated display and JSON", async ({ page }) => {
+  await mountFixture(page, ["cpaSection"], [0.6, 0.6], 0x80);
+  await expect(page.locator("#cpa-verdict")).toContainText("Inconclusive");
+  await expect(page.locator("#cpa-canvas")).toHaveAttribute("aria-label", /no unique leading score/i);
+  await expect(page.locator("#cpa-recovered .byte-box")).toHaveText("—");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#cpa-json").click(),
+  ]);
+  let json = "";
+  for await (const chunk of await download.createReadStream()) json += chunk.toString();
+  expect(JSON.parse(json).result).toMatchObject({
+    recovered: false, recovered_byte_hex: null, true_byte_rank: 1,
+  });
+  const scan = await new AxeBuilder({ page }).include("#cpa-verdict")
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(scan.violations).toEqual([]);
 });
 
 test("switching trace files retires the displayed result and any delayed read", async ({ page }) => {
