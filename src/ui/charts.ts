@@ -84,9 +84,17 @@ export function drawSeparation(
   let yMax = 0.4;
   for (const p of points) yMax = Math.max(yMax, p.correctScore, p.topWrongScore);
   yMax *= 1.15;
-  const plot = frame(ctx, w, h, c, [xMin, xMax], [0, yMax]);
+  const singleCheckpoint = points.length === 1;
+  const plot = frame(ctx, w, h, c, singleCheckpoint ? [xMin - 0.1, xMax + 0.1] : [xMin, xMax], [0, yMax]);
 
   const line = (key: "correctScore" | "topWrongScore", color: string, width: number) => {
+    if (singleCheckpoint) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(plot.px(xs[0]), plot.py(points[0][key]), key === "topWrongScore" ? 5 : 3, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
     ctx.strokeStyle = color;
     ctx.lineWidth = width;
     ctx.beginPath();

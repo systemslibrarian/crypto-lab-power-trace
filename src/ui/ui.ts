@@ -234,7 +234,8 @@ export function spaSection(): HTMLElement {
 /* ===================================================================== */
 
 export function cpaSection(): HTMLElement {
-  const traceSlider = rangeInput("cpa-traces", 10, MAX_TRACES, 10, 400);
+  const minTraces = 10;
+  const traceSlider = rangeInput("cpa-traces", minTraces, MAX_TRACES, 10, 400);
   const noiseSlider = rangeInput("cpa-noise", 5, 120, 5, 30); // /10 -> 0.5..12.0
   // No `aria-label`. The visible `<label for="cpa-seed">` reads "Trace seed
   // (reproducible figures)"; an `aria-label` overrides it, and this one was
@@ -257,6 +258,7 @@ export function cpaSection(): HTMLElement {
 
   const canvas = el("canvas", { id: "cpa-canvas", role: "img", "aria-label": "Peak correlation per key-byte guess" }) as HTMLCanvasElement;
   const sepCanvas = el("canvas", { id: "cpa-sep-canvas", role: "img", "aria-label": "Correct-byte vs best-wrong correlation as traces climb" }) as HTMLCanvasElement;
+  const sepCaption = el("figcaption", {}, ["Correlation by sampled trace count: configured byte and strongest competing guess"]);
   const drawGuess = bindChart(canvas, 220);
   const drawSep = bindChart(sepCanvas, 180);
 
@@ -313,11 +315,17 @@ export function cpaSection(): HTMLElement {
           !uniqueLeader ? "has no unique leading score to establish recovery." : `ranks #${rank}, not yet separated from the pack.`),
     );
 
-    const sep = cpaSeparation(ts, geometric(10, Math.max(20, n), 8));
+    const sep = cpaSeparation(ts, geometric(minTraces, n, 8));
     drawSep((ctx, w, h, c) => drawSeparation(ctx, w, h, c, sep));
+    const singleCheckpoint = sep.length === 1;
+    sepCaption.textContent = singleCheckpoint
+      ? `One checkpoint at ${n} traces. Increase the trace count to see a series.`
+      : "Correlation by sampled trace count: configured byte and strongest competing guess";
     setAria(
       sepCanvas,
-      `Correlation of the configured byte versus the strongest competing guess at sampled counts through ${n} traces.`,
+      singleCheckpoint
+        ? `Single checkpoint at ${n} simulated traces: configured byte peak |r| ${fmt(sep[0].correctScore, 3)}, strongest competing peak |r| ${fmt(sep[0].topWrongScore, 3)}.`
+        : `Correlation of the configured byte versus the strongest competing guess at sampled counts through ${n} traces.`,
     );
 
     // Indicator 1 — the cryptographic result (factual, never "green success").
@@ -436,7 +444,7 @@ export function cpaSection(): HTMLElement {
 
   // Restore figure state from a shared permalink, if present.
   const restored = parseHashState(location.hash);
-  if (restored.traces !== undefined) traceSlider.value = String(Math.max(10, Math.min(MAX_TRACES, restored.traces)));
+  if (restored.traces !== undefined) traceSlider.value = String(Math.max(minTraces, Math.min(MAX_TRACES, restored.traces)));
   if (restored.noise !== undefined) noiseSlider.value = String(Math.max(5, Math.min(120, Math.round(restored.noise * 10))));
   if (restored.seed !== undefined) seedInput.value = String(restored.seed);
   queueMicrotask(render);
@@ -476,7 +484,7 @@ export function cpaSection(): HTMLElement {
     el("div", { class: "indicators two" }, [cipherInd, verdictInd]),
     recovered,
     el("figure", {}, [
-      el("figcaption", {}, ["The spike separating: correct byte (red) vs best wrong guess (grey) as traces climb"]),
+      sepCaption,
       sepCanvas,
     ]),
     table,

@@ -45,3 +45,34 @@ test('the misalignment lesson scopes its fixed synthetic comparison', async ({ p
   await expect(section.locator('#align-verdict')).toBeEmpty();
   await expect(section.getByRole('button', { name: '2. Show resynchronized traces' })).toBeVisible();
 });
+
+test('the comparison chart stays within the selected classroom trace count', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.queueMicrotask = () => {};
+    const original = CanvasRenderingContext2D.prototype.fillText;
+    const labels: string[] = [];
+    Object.defineProperty(window, 'comparisonLabels', { value: labels });
+    CanvasRenderingContext2D.prototype.fillText = function (text, x, y, maxWidth) {
+      if (this.canvas.id === 'cpa-sep-canvas' && /^\d+$/.test(text)) labels.push(text);
+      if (maxWidth === undefined) original.call(this, text, x, y);
+      else original.call(this, text, x, y, maxWidth);
+    };
+  });
+  await page.goto('.#traces=10');
+  await page.locator('#cpa-run').click();
+  const plot = page.locator('#cpa-sep-canvas');
+  const labels = () => page.evaluate(() => (window as unknown as Window & { comparisonLabels: string[] }).comparisonLabels);
+  expect(await labels()).toEqual(['10']);
+  await expect(plot).toHaveAccessibleName(/Single checkpoint at 10 simulated traces/);
+  await expect(plot.locator('..')).toContainText('One checkpoint at 10 traces');
+
+  await page.evaluate(() => { (window as unknown as Window & { comparisonLabels: string[] }).comparisonLabels.length = 0; });
+  await page.locator('#cpa-traces').press('ArrowRight');
+  await expect(plot).toHaveAccessibleName(/sampled counts through 20 traces/);
+  const nextLabels = (await labels()).map(Number);
+  expect(nextLabels.length).toBeGreaterThan(1);
+  expect(Math.max(...nextLabels)).toBe(20);
+  const { violations } = await new AxeBuilder({ page }).include('figure:has(#cpa-sep-canvas)')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(violations).toEqual([]);
+});
