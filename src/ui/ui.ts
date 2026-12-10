@@ -219,7 +219,12 @@ export function spaSection(): HTMLElement {
       `Enter a non-negative exponent of at most ${maxBits} bits and ${maxInputLength} characters, including any prefix. Leading zeros do not add steps. Zero is drawn as one bit.`,
     ]),
     el("div", { class: "btn-row" }, [runBtn]),
-    el("figure", {}, [el("figcaption", {}, [`Simulated operation trace for 3^exp mod ${MOD}`]), canvas]),
+    el("figure", {}, [
+      el("figcaption", {}, [
+        `Simulated operation trace for 3^exp mod ${MOD}. S = square, M = multiply. Bar widths do not measure elapsed time. The operation table lists every step.`,
+      ]),
+      canvas,
+    ]),
     bitRow,
     status,
     table,

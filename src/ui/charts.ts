@@ -200,6 +200,10 @@ export function drawSpaTrace(
 
   let x = pad;
   ctx.font = "10px ui-monospace, monospace";
+  const letterWidth = {
+    square: ctx.measureText("S").width,
+    multiply: ctx.measureText("M").width,
+  };
   for (const op of ops) {
     const bw = unit(op) * uw;
     const isMul = op.kind === "multiply";
@@ -208,9 +212,12 @@ export function drawSpaTrace(
     ctx.fillRect(x, yHigh, bw, yLow - yHigh);
     ctx.globalAlpha = 1;
     ctx.fillStyle = c.surface;
-    ctx.fillText(isMul ? "M" : "S", x + bw / 2 - 3, (yHigh + yLow) / 2 + 3);
+    const width = letterWidth[op.kind];
+    if (bw >= width + 2) {
+      ctx.fillText(isMul ? "M" : "S", x + (bw - width) / 2, (yHigh + yLow) / 2 + 3);
+    }
     x += bw + gap * uw;
   }
   ctx.fillStyle = c.muted;
-  ctx.fillText("time →   (S = square, every bit;  M = multiply, only on a 1 bit)", pad, h - 6);
+  ctx.fillText("Recorded operation order →", pad, h - 6);
 }

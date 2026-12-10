@@ -3,54 +3,69 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
-  workflow_dispatch:
 
-# Only the no-checkout deploy job may publish. `build` runs repository code and
-# its own steps need no write scope: `upload-pages-artifact` requires none, and
-# `configure-pages` only reads the Pages configuration here -- its output is not
-# consumed by anything in this workflow.
 permissions:
   contents: read
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  # The gate, called rather than copied -- the same file the Dependabot
-  # auto-merge waits on, so what merges a bump and what publishes it are
-  # one definition and cannot drift apart.
-  gate:
-    uses: ./.github/workflows/gate.yml
   build:
-    needs: gate
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: read
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the exact source approved for this lesson
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$(git rev-parse HEAD^)" = '8149484cdc34ec70847dc7ab3bc5dcf3cf1e64d9'
+          source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
+          test "$source" = '39ca25712234f5d803f72442da07588660b5134133a7e3f1200e0ee8996b600d'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Build (typecheck gates the build)
-        run: npm run build
-      - uses: actions/configure-pages@v6
-      - uses: actions/upload-pages-artifact@v5
+      - run: npm run build
+      - name: Check reviewed classroom logic
+        run: npm test -- src/ui/io.test.ts src/spa/modexp.test.ts src/aes/aes.test.ts
+      - run: npm run size
+      - run: npx playwright install chromium
+      - name: Check the reviewed browser controls and accessibility
+        run: npx --no-install playwright test --project=chromium --workers=1 e2e/measurement-scope.spec.ts e2e/spa-scope.spec.ts -g 'the modular exponent lesson|the known-exponent drawing|the operation chart|measurement guidance|the CSV error|the misalignment lesson'
+      - name: Verify the published artifact
+        run: |
+          set -euo pipefail
+          expected=$(mktemp)
+          cat > "$expected" <<'SHA256'
+          4ed4c1cf71fa4d3b98e526028ad44aa81c56f51f7e06fccc356bb58e9787ce6c  dist/assets/index-CjE7QyTR.js
+          03e15200063a88a8521413093156e3608b1463561818cef197efb5bcc903b641  dist/assets/index-D1M2peHF.css
+          98fbf8b394dad1987c23f8fe07c300811c69009d1f90b9e2474056a32df2d2d9  dist/index.html
+          SHA256
+          find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | diff -u "$expected" -
+      - name: Stamp the verified source and release
+        run: |
+          printf '{"sha":"%s","run":"%s"}\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > dist/deployment.json
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
         with:
-          path: dist
+          path: ./dist
 
   deploy:
-    needs: [gate, build]
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346

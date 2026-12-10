@@ -107,3 +107,37 @@ test("the known-exponent drawing identifies where the bit readout comes from", a
   await expect(exponent).not.toHaveAttribute("aria-invalid", "true");
   await expect(lesson.getByRole("status")).toContainText("101 = 5 (decimal)");
 });
+
+test("the operation chart labels order and keeps narrow bars readable", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 840 });
+  await page.addInitScript(() => {
+    window.queueMicrotask = () => {};
+    const labels: string[] = [];
+    Object.defineProperty(window, "spaChartLabels", { value: labels });
+    const original = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (text, x, y, maxWidth) {
+      if (this.canvas.id === "spa-canvas") labels.push(text);
+      if (maxWidth === undefined) original.call(this, text, x, y);
+      else original.call(this, text, x, y, maxWidth);
+    };
+  });
+  await page.goto(".");
+  const lesson = page.locator("section").filter({ has: page.locator("#spa-exp") });
+  const input = lesson.getByLabel("Classroom exponent");
+  const draw = lesson.getByRole("button", { name: "Draw the simulated trace" });
+  const labels = () => page.evaluate(() => (
+    window as Window & { spaChartLabels?: string[] }
+  ).spaChartLabels?.splice(0) ?? []);
+
+  await input.fill("5");
+  await draw.click();
+  expect(await labels()).toEqual(["S", "M", "S", "S", "M", "Recorded operation order →"]);
+
+  await input.fill("0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF");
+  await draw.click();
+  expect(await labels()).toEqual(["Recorded operation order →"]);
+  await expect(lesson.locator("figcaption")).toContainText("S = square, M = multiply");
+  await expect(lesson.locator("figcaption")).toContainText("widths do not measure elapsed time");
+  await lesson.getByText("Operation sequence (table)", { exact: true }).click();
+  await expect(lesson.locator("#spa-table tbody tr")).toHaveCount(256);
+});

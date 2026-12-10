@@ -37,7 +37,7 @@ is to show *why the class of attack works*, not to break any specific hardware.
 
 1. **Simple Power Analysis** — read a classroom exponent from a simulated trace of
    square-and-multiply modular exponentiation. The readout uses the recorded operation
-   labels. The plot assigns fixed widths to the recorded operations. It takes no timing
+   labels. The plot shows operation order with assigned widths, and the table lists every step. It takes no timing
    or power measurements. The classroom control accepts up to 128 bits and 130 characters
    including a prefix so the readout and table stay bounded. Leading zeros do not add
    steps, and zero is drawn as one bit. The basic RSA private
