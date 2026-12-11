@@ -71,8 +71,9 @@ test("the known-exponent drawing identifies where the bit readout comes from", a
   const table = lesson.locator("#spa-table");
   const ordinaryRows = await table.locator("tbody tr").count();
   await exponent.fill("0b000101");
+  await expect(table).toBeEmpty();
   await lesson.getByRole("button", { name: "Draw the simulated trace" }).click();
-  await lesson.getByText("Operation sequence (table)", { exact: true }).click();
+  await expect(table.locator("details")).toHaveAttribute("open", "");
   await expect(lesson.getByRole("caption")).toHaveText("3^5 mod 3233 = 243");
   await expect(table.locator("tbody tr")).toHaveCount(ordinaryRows);
   await expect(exponent).toHaveAccessibleDescription(/Leading zeros do not add steps/);
@@ -82,12 +83,11 @@ test("the known-exponent drawing identifies where the bit readout comes from", a
   await exponent.fill("0");
   await expect(lesson.locator("#spa-table")).toBeEmpty();
   await lesson.getByRole("button", { name: "Draw the simulated trace" }).click();
-  await lesson.getByText("Operation sequence (table)", { exact: true }).click();
   await expect(lesson.getByRole("caption")).toHaveText("3^0 mod 3233 = 1");
   await expect(exponent).toHaveAccessibleDescription(/at most 128 bits/);
   await exponent.fill("0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF");
   await lesson.getByRole("button", { name: "Draw the simulated trace" }).click();
-  await lesson.getByText("Operation sequence (table)", { exact: true }).click();
+  await expect(table.locator("details")).toHaveAttribute("open", "");
   await expect(lesson.getByRole("caption")).toHaveText("3^340282366920938463463374607431768211455 mod 3233 = 2927");
 
   for (const [input, reason] of [
@@ -106,6 +106,12 @@ test("the known-exponent drawing identifies where the bit readout comes from", a
   await lesson.getByRole("button", { name: "Draw the simulated trace" }).click();
   await expect(exponent).not.toHaveAttribute("aria-invalid", "true");
   await expect(lesson.getByRole("status")).toContainText("101 = 5 (decimal)");
+  await expect(table.locator("details")).toHaveAttribute("open", "");
+  await lesson.getByText("Operation sequence (table)", { exact: true }).press("Enter");
+  await expect(table.locator("details")).not.toHaveAttribute("open");
+  await exponent.fill("7");
+  await lesson.getByRole("button", { name: "Draw the simulated trace" }).press("Enter");
+  await expect(table.locator("details")).not.toHaveAttribute("open");
 });
 
 test("the operation chart labels order and keeps narrow bars readable", async ({ page }) => {

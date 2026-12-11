@@ -115,6 +115,11 @@ export function spaSection(): HTMLElement {
   const bitRow = el("div", { id: "spa-bits", class: "bit-read" });
   const status = statusRegion("spa-status");
   const table = el("div", { id: "spa-table" });
+  const tableRegion = el("div", { class: "tablewrap", role: "region", tabindex: "0", "aria-label": "SPA operation sequence" });
+  const tableDetails = el("details", { class: "data" }, [
+    el("summary", {}, ["Operation sequence (table)"]),
+    tableRegion,
+  ]);
   const redraw = bindChart(canvas, 150);
 
   function clearResult(message: string): void {
@@ -122,6 +127,7 @@ export function spaSection(): HTMLElement {
     setAria(canvas, awaitingRun);
     bitRow.replaceChildren();
     table.replaceChildren();
+    tableRegion.replaceChildren();
     status.textContent = message;
   }
 
@@ -168,28 +174,20 @@ export function spaSection(): HTMLElement {
       `${recovered.bits.join("")} = ${recovered.value} (decimal). ${match ? "Matches the entered exponent exactly" : "Mismatch"}. ` +
       "The drawing represents the same operation sequence with fixed widths.";
 
-    table.replaceChildren(
-      el("details", { class: "data" }, [
-        el("summary", {}, ["Operation sequence (table)"]),
-        el("div", { class: "tablewrap", role: "region", tabindex: "0", "aria-label": "SPA operation sequence" }, [
-          el("table", {}, [
-            el("caption", {}, [`${BASE}^${exp} mod ${MOD} = ${trace.value}`]),
-            el("thead", {}, [el("tr", {}, [th("Step"), th("Operation"), th("Bit index (left to right)")])]),
-            el(
-              "tbody",
-              {},
-              trace.ops.map((op, i) =>
-                el("tr", {}, [
-                  el("th", { scope: "row" }, [String(i + 1)]),
-                  td(op.kind),
-                  td(String(op.bit)),
-                ]),
-              ),
-            ),
+    tableRegion.replaceChildren(
+      el("table", {}, [
+        el("caption", {}, [`${BASE}^${exp} mod ${MOD} = ${trace.value}`]),
+        el("thead", {}, [el("tr", {}, [th("Step"), th("Operation"), th("Bit index (left to right)")])]),
+        el("tbody", {}, trace.ops.map((op, i) =>
+          el("tr", {}, [
+            el("th", { scope: "row" }, [String(i + 1)]),
+            td(op.kind),
+            td(String(op.bit)),
           ]),
-        ]),
+        )),
       ]),
     );
+    if (tableDetails.parentElement !== table) table.append(tableDetails);
   }
 
   input.addEventListener("input", () => {
