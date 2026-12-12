@@ -16,7 +16,12 @@ test('measurement guidance scopes simulated rankings and trace counts', async ({
   const honesty = page.locator('main > section').filter({ has: page.getByRole('heading', { name: 'Real crypto, simulated leakage' }) });
   await expect(honesty).toContainText('The trace counts shown here describe this simulation.');
   await expect(honesty).toContainText('must be evaluated for the specific device and capture setup.');
-  const { violations } = await new AxeBuilder({ page }).include('.headline .note').include('section:has(input[type=file]) .caveat').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  const sweep = page.locator('#noise-canvas');
+  await expect(sweep).toHaveAccessibleName(/No noise-sweep checkpoints yet/);
+  await expect(sweep).toHaveAccessibleDescription(/Circle: first sampled rank-one result.*Cross at the cap: no rank-one result observed/);
+  await expect(sweep.locator('..').locator('..')).toContainText('A tied leading score does not establish recovery.');
+  await expect(page.locator('#noise-status')).toBeEmpty();
+  const { violations } = await new AxeBuilder({ page }).include('.headline .note').include('section:has(input[type=file]) .caveat').include('figure:has(#noise-canvas)').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(violations).toEqual([]);
 });
 

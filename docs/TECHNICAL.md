@@ -77,7 +77,8 @@ sample point `t`, compute the Pearson correlation between the predicted leakage
 
 (`src/attack/stats.ts` for `ρ`; `src/attack/cpa.ts` for the sweep, which uses the
 algebraically identical single-pass form with running sums so it can be evaluated
-at any trace count). The recovered byte is `argmax_k max_t |ρ(k, t)|`. The correct
+at any trace count). A leading candidate maximizes `max_t |ρ(k, t)|`. Several
+candidates can share that maximum. The correct
 guess predicts the modeled intermediate. Other predictions can have nonzero
 population correlation with that intermediate, and a finite trial can rank a
 competing guess first. A leading score alone does not verify recovery.
@@ -110,8 +111,9 @@ according to
 ```
 
 where the signal variance and ideal correlation describe the configured model.
-Exhibit 3 reports the first sampled rank-one checkpoint, or no observed success
-through the cap. The sweep alone establishes neither a precise minimum nor a
+Exhibit 3 marks the first sampled rank-one checkpoint with a circle and
+marks no observed rank-one result through the cap with a cross. The sweep
+alone establishes neither a precise minimum nor a
 general trace-count law. See [Brier, Clavier and Olivier, §§2–4](https://doi.org/10.1007/978-3-540-28632-5_2).
 
 ## 6. Trace alignment (resync)

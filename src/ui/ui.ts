@@ -513,7 +513,7 @@ export function cpaSection(): HTMLElement {
 
 export function noiseSection(): HTMLElement {
   const runBtn = el("button", { id: "noise-run", type: "button" }, ["Sweep the noise floor"]);
-  const canvas = el("canvas", { id: "noise-canvas", role: "img", "aria-label": "Traces needed to recover versus measurement noise (press the button to run)" }) as HTMLCanvasElement;
+  const canvas = el("canvas", { id: "noise-canvas", role: "img", "aria-label": "No noise-sweep checkpoints yet. Run the sweep to show results.", "aria-describedby": "noise-legend" }) as HTMLCanvasElement;
   const status = statusRegion("noise-status");
   const table = el("div", { id: "noise-table" });
   const redraw = bindChart(canvas, 240);
@@ -541,7 +541,7 @@ export function noiseSection(): HTMLElement {
 
     table.replaceChildren(
       el("details", { class: "data" }, [
-        el("summary", {}, ["Traces-to-recover vs noise (table)"]),
+        el("summary", {}, ["Sampled checkpoints by noise level (table)"]),
         el("div", { class: "tablewrap", role: "region", tabindex: "0", "aria-label": "Noise cost table" }, [
           el("table", {}, [
             el("thead", {}, [el("tr", {}, [th("Noise σ"), th("First sampled rank-one checkpoint")])]),
@@ -564,10 +564,16 @@ export function noiseSection(): HTMLElement {
     el("span", { class: "step" }, ["Exhibit 3 — the economics of noise"]),
     el("h2", {}, ["How noise changes this simulation"]),
     el("p", { class: "note" }, [
-      "Sampling fluctuations can shrink roughly as 1/√N under suitable assumptions. A competing prediction can still have nonzero population correlation. The sweep uses fixed synthetic settings and tests a finite list of trace counts.",
+      "Sampling fluctuations can shrink roughly as 1/√N under suitable assumptions. A competing prediction can still have nonzero population correlation. The sweep uses fixed synthetic settings and tests a finite list of trace counts. Rank one means first in the sorted list. A tied leading score does not establish recovery.",
     ]),
     el("div", { class: "btn-row" }, [runBtn]),
-    el("figure", {}, [el("figcaption", {}, ["First sampled rank-one checkpoint by noise level"]), canvas]),
+    el("figure", {}, [
+      el("figcaption", {}, ["First sampled rank-one checkpoint by noise level"]),
+      canvas,
+      el("p", { id: "noise-legend", class: "note" }, [
+        "Circle: first sampled rank-one result for that setting. Cross at the cap: no rank-one result observed at any sampled count.",
+      ]),
+    ]),
     status,
     table,
   ]);

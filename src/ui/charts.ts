@@ -5,8 +5,8 @@ import type { SeparationPoint } from "../attack/cpa";
 
 /**
  * The headline picture: 256 key guesses, each a vertical line at its peak
- * |correlation|. 255 stay in the noise; the true byte's line is drawn apart —
- * red when it has separated (key leaked), amber while it is still a candidate.
+ * |correlation|. Competing guesses can also score above zero. A separate
+ * marker highlights the configured byte or the leading imported candidate.
  */
 export function drawGuessPlot(
   ctx: CanvasRenderingContext2D,
@@ -154,10 +154,21 @@ export function drawNoiseCurve(
   }
   ctx.stroke();
   for (const p of points) {
-    ctx.fillStyle = p.traces === null ? c.danger : c.accentText;
+    const x = plot.px(p.noise);
+    const y = plot.py(p.traces ?? cap);
     ctx.beginPath();
-    ctx.arc(plot.px(p.noise), plot.py(p.traces ?? cap), 4, 0, Math.PI * 2);
-    ctx.fill();
+    if (p.traces === null) {
+      ctx.strokeStyle = c.danger;
+      ctx.moveTo(x - 4, y - 4);
+      ctx.lineTo(x + 4, y + 4);
+      ctx.moveTo(x + 4, y - 4);
+      ctx.lineTo(x - 4, y + 4);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = c.accentText;
+      ctx.arc(x, y, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
   ctx.fillStyle = c.muted;
   ctx.font = "11px ui-monospace, monospace";
