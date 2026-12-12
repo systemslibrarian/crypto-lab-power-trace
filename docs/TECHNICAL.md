@@ -78,8 +78,9 @@ sample point `t`, compute the Pearson correlation between the predicted leakage
 (`src/attack/stats.ts` for `ρ`; `src/attack/cpa.ts` for the sweep, which uses the
 algebraically identical single-pass form with running sums so it can be evaluated
 at any trace count). The recovered byte is `argmax_k max_t |ρ(k, t)|`. The correct
-guess predicts the true intermediate and peaks; the other 255 predict a
-diffused, uncorrelated value and stay near zero.
+guess predicts the modeled intermediate. Other predictions can have nonzero
+population correlation with that intermediate, and a finite trial can rank a
+competing guess first. A leading score alone does not verify recovery.
 
 ## 4. Differential Power Analysis (DPA)
 
@@ -128,11 +129,14 @@ trial cannot measure the cost or security of misalignment as a hardware defense.
   A finite run can still show nonzero sample correlations and cannot establish hardware security.
   Second-order attacks combine two sample points (the one handling `m` and the one
   handling `s ⊕ m`) and defeat it. That higher-order attack is named, not built.
-- **Shuffling.** Randomizing the S-box operation order spreads the target leak
-  over several time slots, reducing per-sample correlation by ≈ `1/d` for `d`
-  slots — so recovery needs ≈ `d²` more traces. Cost, not closure.
-- **Hiding / noise injection.** Raises `σ`; by §5 this raises the trace budget
-  (≈ `σ²`) without closing the channel.
+- **Shuffling.** This simulator moves only the selected operation to one of
+  four modeled time slots by default. The other operations stay in place, so
+  contributions can overlap. A slot's correlation depends on both covariance
+  and the variance of the combined samples. The fixed-size trial shows the
+  outcome for its configured model and gives no general trace-count multiplier.
+- **Hiding / noise injection.** The simulator increases the configured
+  additive noise scale. The relationship in §5 describes attenuation under
+  independent noise. The fixed-size trial does not measure a trace budget.
 
 ## References
 
