@@ -126,16 +126,18 @@ The honest scope, stated plainly:
 - **The masking panel reports one simulated first-order trial.** It does **not** prove masking is secure:
   second-order attacks combine two sample points and can defeat it. That attack is named,
   not built.
-- **Out of scope by design:** higher-order DPA, template attacks, real capture, and PQC
-  power analysis.
+- **Out of scope by design:** higher-order DPA, template attacks, hardware
+  trace acquisition, and PQC power analysis.
 
 ## Real-World Usage
 
 Power and EM side-channel analysis is a standard part of evaluating smart cards, TPMs,
 HSMs, and IoT silicon (Common Criteria, EMVCo, FIPS 140-3 side-channel testing). The
-open-source **ChipWhisperer** platform captures real traces and runs exactly this CPA
-pipeline. Masking, shuffling, and hiding are the countermeasures deployed in real secure
-elements — with the higher-order caveats this lab is careful to name.
+open-source **ChipWhisperer** platform supports hardware trace capture and correlation
+analysis. Power Trace uses a browser simulation with a specific leakage model, plus a
+CSV reader for supplied samples. Measurements on real devices depend on the acquisition
+setup, device, and leakage model. Masking, shuffling and hiding are examples of deployed
+countermeasures whose effectiveness depends on the implementation.
 
 ## How to Run Locally
 
