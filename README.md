@@ -15,8 +15,8 @@ This assumption is about the model, not a guarantee about the JavaScript AES bel
 
 An interactive walk through power side-channel analysis against a real, hand-rolled
 **AES-128** (FIPS-197). The leakage target is the first-round `SubBytes` output,
-`SBox(p ⊕ k)`; the leakage model is `power = HammingWeight(intermediate) + noise`. Every
-attack is genuine:
+`SBox(p ⊕ k)`; the leakage model is `power = HammingWeight(intermediate) + noise`. The browser runs
+these calculations on simulated observations:
 
 - **Real AES-128** — S-box derived from first principles (multiplicative inverse in GF(2⁸)
   + the AES affine transform), real key schedule and round function, validated by FIPS-197
@@ -43,11 +43,11 @@ is to show *why the class of attack works*, not to break any specific hardware.
    steps, and zero is drawn as one bit. The basic RSA private
    key contains both the modulus and the private exponent ([RFC 8017 §3.2](https://www.rfc-editor.org/rfc/rfc8017.html#section-3.2)).
 2. **Correlation Power Analysis (the headline)** — for each of the 256 guesses of key
-   byte 0, predict `HW(SBox(p ⊕ k))` and correlate against the measured power. Drag the
+   byte 0, predict `HW(SBox(p ⊕ k))` and correlate against the simulated samples. Drag the
   trace-count and noise sliders or change the **seed** to compare simulated samples.
-  The configured byte may or may not rank first. The **cryptographic result** ("AES ran correctly") and the **security verdict**
-   ("its key leaked") are shown as separate indicators — a correct cipher whose key leaked
-   reads as ALARM, not green. **Freeze** a curve to compare parameter settings, **copy a
+  The configured byte may or may not rank first. The **cryptographic result** reports the
+   AES known-answer checks. The separate **security verdict** reports whether the configured
+   byte was the unique top-scoring candidate in this simulation. **Freeze** a curve to compare parameter settings, **copy a
    permalink** that reopens the exact figure, or **export** the result as JSON / the 256
    correlations as CSV.
 3. **The economics of noise** — compare sampled rank-one checkpoints across configured
