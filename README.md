@@ -63,12 +63,13 @@ is to show *why the class of attack works*, not to break any specific hardware.
    a fixed trace count and seed. A result describes that simulation. In the idealized
    mask model a single share’s population distribution is independent of the sensitive
    value. Finite sample correlations and real hardware leakage require separate evaluation.
-7. **Bring your own traces** — the same real CPA runs on any traces in a documented CSV
-   format (plaintext byte + power samples per row). Download the example CSV or drop in your
-   own capture (e.g. exported from ChipWhisperer). For an optional header, use
-   `plaintext_byte` as the first column name and name every sample column. Choosing a
-   new file clears the preceding chart and result, including when the new file is rejected.
-   Parse errors identify the original file line, counting the header and blank lines.
+7. **Inspect correlation on imported traces** — the example CSV contains simulated
+   readings. Use one plaintext byte followed by power samples per row. For an optional
+   header, use `plaintext_byte` as the first column name and name every sample column.
+   Parsing checks the file format. Interpreting the score requires evidence that the
+   measurements match the modeled operation and leakage assumptions. A leading candidate
+   requires independent confirmation. Choosing a new file clears the preceding chart and
+   result. Parse errors identify the original file line, counting the header and blank lines.
 8. **Cache-line model (different channel)** — enter a known plaintext byte. An idealized
    secret-dependent 4-byte-entry T-table lookup in a hypothetical 64-byte cache line
    reveals one line, narrowing a single key byte to **16**, not one, possibilities.

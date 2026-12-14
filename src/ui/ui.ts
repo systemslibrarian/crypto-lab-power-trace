@@ -800,9 +800,7 @@ export function countermeasuresSection(): HTMLElement {
 /* ===================================================================== */
 
 export function importSection(): HTMLElement {
-  // No `aria-label`, for the SC 2.5.3 reason spelled out on `#cpa-seed`: the
-  // visible label is "Trace CSV to attack" and the override read "CSV file of
-  // power traces to attack", which does not contain it.
+  // The visible label supplies the file input's accessible name.
   const fileInput = el("input", {
     type: "file",
     id: "import-file",
@@ -859,22 +857,23 @@ export function importSection(): HTMLElement {
     const ts = generateTraces({ numTraces: 400, key: DEMO_KEY, noise: 3, seed: 2025 });
     download("power-trace-example.csv", exampleCsv(ts.plaintextByte, ts.traces), "text/csv");
     status.textContent =
-      "Downloaded a 400-trace example CSV (simulated, from this lab's generator). Re-import it to watch the same CPA surface 0x2B — then try your own capture.";
+      "Downloaded a 400-trace example CSV with simulated readings.";
   });
 
   return el("section", { class: "panel" }, [
     el("span", { class: "step" }, ["Exhibit 7 — bring your own traces"]),
-    el("h2", {}, ["Run the real attack on your own data"]),
+    el("h2", {}, ["Inspect correlation on imported traces"]),
     el("p", { class: "note" }, [
-      "No real hardware capture ships with this lab — but the attack is real, so it will run on any traces in a documented format. Export a capture from a tool like ",
-      el("a", { href: "https://www.newae.com/chipwhisperer" }, ["ChipWhisperer"]),
-      " to CSV and drop it in: ",
+      "The example CSV contains simulated readings. The importer expects ",
       el("strong", {}, ["one trace per row — the plaintext byte first, then the power samples"]),
-      ". If you include a header, start it with plaintext_byte and name every sample column. The same Pearson-correlation CPA runs on it unchanged.",
+      ". If you include a header, start it with plaintext_byte and name every sample column.",
+    ]),
+    el("p", { class: "note" }, [
+      "An accepted CSV establishes the file format only. Interpreting the correlation requires evidence that the measurements match the modeled operation and leakage assumptions. A leading candidate requires independent confirmation.",
     ]),
     el("div", { class: "controls" }, [
       el("div", { class: "control-row" }, [
-        el("label", { for: "import-file" }, ["Trace CSV to attack"]),
+        el("label", { for: "import-file" }, ["Trace CSV file"]),
         fileInput,
       ]),
     ]),

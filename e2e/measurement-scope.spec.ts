@@ -13,6 +13,11 @@ test('measurement guidance scopes simulated rankings and trace counts', async ({
   });
   await expect(comparison).toContainText('Changing the seed gives another simulated sample');
   await expect(imported).toContainText('A correlation score alone gives no estimate of the trace count needed on a particular device.');
+  await expect(imported.getByRole('heading', { name: 'Inspect correlation on imported traces' })).toBeVisible();
+  await expect(imported.getByLabel('Trace CSV file')).toBeVisible();
+  await expect(imported).toContainText('An accepted CSV establishes the file format only.');
+  await expect(imported).toContainText('A leading candidate requires independent confirmation.');
+
   const honesty = page.locator('main > section').filter({ has: page.getByRole('heading', { name: 'Real crypto, simulated leakage' }) });
   await expect(honesty).toContainText('The trace counts shown here describe this simulation.');
   await expect(honesty).toContainText('must be evaluated for the specific device and capture setup.');
