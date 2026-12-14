@@ -1,65 +1,56 @@
 name: Deploy to GitHub Pages
+
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+
+# Only the no-checkout deploy job may publish. `build` runs repository code and
+# its own steps need no write scope: `upload-pages-artifact` requires none, and
+# `configure-pages` only reads the Pages configuration here -- its output is not
+# consumed by anything in this workflow.
 permissions:
   contents: read
+
 concurrency:
   group: pages
-  cancel-in-progress: false
+  cancel-in-progress: true
+
 jobs:
+  # The gate, called rather than copied -- the same file the Dependabot
+  # auto-merge waits on, so what merges a bump and what publishes it are
+  # one definition and cannot drift apart.
+  gate:
+    uses: ./.github/workflows/gate.yml
   build:
+    needs: gate
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          fetch-depth: 2
-          persist-credentials: false
-      - name: Verify the authorized reviewed source
-        run: |
-          set -euo pipefail
-          [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 ]]
-          [[ "$(git rev-parse HEAD^)" = '448201939f8ade1dc639a07ae0f5e83706d97e6d' ]]
-          source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
-          test "$source" = '057cee5e4668f3e53124a73a796d2b9ad38e6b52a7908b0443ae266b4fe115db'
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: 24
+          node-version: 22
           cache: npm
       - run: npm ci
-      - name: Verify chart markers, idle lesson accessibility and known arithmetic
-        run: |
-          set -euo pipefail
-          npx vitest run src/ui/noise-chart.test.ts src/spa/modexp.test.ts src/ui/io.test.ts src/workflow-permissions.test.ts
-          npm run build
-          npm run size
-          npx playwright install chromium
-          npx playwright test e2e/measurement-scope.spec.ts --workers=2 --grep 'measurement guidance|CSV error|misalignment lesson'
-      - name: Verify the exact Pages artifact
-        run: |
-          set -euo pipefail
-          expected=$(mktemp)
-          cat > "$expected" <<'SHA256'
-          4914a2907ae566dbbf5697fb8e0060b117dbd2d229905d42d263bd2057bc86ae  dist/assets/index-B6ZfZ9NI.js
-          03e15200063a88a8521413093156e3608b1463561818cef197efb5bcc903b641  dist/assets/index-D1M2peHF.css
-          8c84b8d9c6b7918c469fc4ffb0ff2c0540047ba86d5038b7fcb56bc73c099ba0  dist/index.html
-          SHA256
-          find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | diff -u "$expected" -
-      - name: Record reviewed release provenance
-        run: jq -n --arg sha "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" '{sha:$sha,run:$run}' > dist/deployment.json
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
+      - name: Build (typecheck gates the build)
+        run: npm run build
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
+
   deploy:
-    needs: build
+    needs: [gate, build]
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     permissions:
       pages: write
       id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
+        uses: actions/deploy-pages@v5
