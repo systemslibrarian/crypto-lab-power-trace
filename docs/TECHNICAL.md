@@ -9,10 +9,12 @@ exact code.
 A CMOS gate dissipates dynamic power roughly in proportion to the number of bits
 that switch. Two standard first-order models capture this (`src/leakage/model.ts`):
 
-- **Hamming weight** — `HW(v)` = number of 1-bits in `v`. Models a bus/register
-  being loaded with value `v` from a zero (or data-independent) prior state.
-- **Hamming distance** — `HD(a, b) = HW(a ⊕ b)`. Models a register transitioning
-  from `a` to `b`; the more general model when the prior state is known.
+- **Hamming weight** — `HW(v)` is the number of 1-bits in `v`. In a model that
+  counts bit transitions, this is the count for a register changing from zero to `v`.
+- **Hamming distance** — `HD(a, b) = HW(a ⊕ b)`. This counts changed bits from
+  `a` to `b`. A fixed nonzero prior state can differ from the zero-state
+  calculation. For example, changing binary `10` to `11` flips one bit, while
+  `11` has Hamming weight two.
 
 This lab targets the AES-128 first-round S-box output `v = SBox(p ⊕ k)` under the
 Hamming-weight model. The simulated power at the leaking sample is
