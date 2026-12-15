@@ -83,8 +83,8 @@ is to show *why the class of attack works*, not to break any specific hardware.
 
 - **Do** use it to distinguish timing from other leakage and compare trace counts
   within the classroom model.
-- **Do** use it to see the difference between a countermeasure that closes a channel and one
-  that only raises the cost.
+- **Do** use it to compare how the modeled countermeasures affect the simulated traces.
+  A result in the model cannot establish that a real implementation has closed a leakage channel.
 - **Do NOT** use it to conclude that any specific chip is (or isn't) vulnerable, to size a
   real attack, or as a source of trace-capture or DSP code — the traces here are modelled,
   not measured.
@@ -93,9 +93,9 @@ is to show *why the class of attack works*, not to break any specific hardware.
 
 **https://systemslibrarian.github.io/crypto-lab-power-trace/**
 
-Move the CPA sliders to watch the spike separate; press the countermeasure and misalignment
-buttons to defend the chip, then defeat (or fail to defeat) the defense yourself. Every
-button runs the real primitive against the real analysis.
+Use the trace-count and noise sliders to compare simulated correlation results. The
+countermeasure and misalignment controls change the model or its samples. The cache panel
+illustrates a separate address model. The exhibit takes no electrical measurements from a chip.
 
 ## What Can Go Wrong
 
