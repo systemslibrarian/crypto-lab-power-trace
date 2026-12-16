@@ -76,7 +76,7 @@ export function cacheSection(keyByte: number): HTMLElement {
     el("span", { class: "step" }, ["Exhibit 8 — a different leakage channel"]),
     el("h2", { id: "cache-title" }, ["What a table lookup can reveal through a cache line"]),
     el("p", { class: "note" }, [
-      "Simulated cache observation, not a browser timing measurement. Imagine an older AES T-table with 4-byte entries and hypothetical 64-byte cache lines: 16 indices share a line. In this model the lookup index comes from XORing the plaintext byte with its cipher-key byte in the initial AddRoundKey, before numbered round 1. An ideal observer sees which line was touched, not the exact index.",
+      "This is a simulated cache observation. The model places a 256-entry AES T-table at the start of a 64-byte cache line. Each entry takes four bytes, so each line holds 16 entries and the table spans 16 lines. In this model the lookup index comes from XORing the plaintext byte with its cipher-key byte in the initial AddRoundKey, before numbered round 1. The ideal observer sees only which line was touched.",
     ]),
     el("div", { class: "controls" }, [
       el("div", { class: "control-row" }, [

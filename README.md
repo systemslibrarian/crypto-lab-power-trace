@@ -25,9 +25,10 @@ these calculations on simulated observations:
   cross-correlation resynchronization**.
 - **Simulated traces** — generated from the cipher's real intermediates plus Gaussian
   noise, not captured from silicon.
-- **Separate simulated cache-line exhibit** — an ideal observer of a hypothetical
-  4-byte-entry AES T-table (64-byte lines) sees one of 16 lines for a first-round
-  lookup. This is an address model, not a measurement of this JavaScript AES.
+- **Separate simulated cache-line exhibit** — this model places the 256-entry AES
+  T-table at the start of a 64-byte cache line. Four-byte entries give 16 entries
+  per line across 16 lines. A first-round lookup shows one of those lines in the
+  simulated observer’s view.
 
 **Security model:** this is a bench, not a device. No secrets are protected here; the AES
 key is a fixed teaching value and everything runs in the browser with no backend. The point

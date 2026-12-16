@@ -1,7 +1,7 @@
 /**
  * A deliberately idealized cache-line observation, not measured browser timing.
- * A classic AES T-table has four-byte entries; for a hypothetical 64-byte line,
- * 16 adjacent indices occupy a line. The first-round index for byte 0 is p xor k.
+ * The model aligns a classic four-byte-entry AES T-table to a 64-byte line,
+ * so 16 adjacent entries occupy each line. The first-round index for byte 0 is p xor k.
  * The existing JavaScript AES instead has a one-byte S-box table; this model is
  * about a different, table-based implementation, not its physical cache layout.
  */
