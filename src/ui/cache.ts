@@ -7,7 +7,7 @@ export function cacheSection(keyByte: number): HTMLElement {
     id: "cache-plaintext",
     type: "text",
     value: "00",
-    maxlength: "2",
+    "aria-describedby": "cache-byte-help",
     inputmode: "text",
     spellcheck: false,
   }) as HTMLInputElement;
@@ -38,12 +38,20 @@ export function cacheSection(keyByte: number): HTMLElement {
     status.textContent = message;
   }
 
-  function compare(): void {
+  function validateByte(): string | null {
     const raw = plaintext.value.trim();
     if (!/^[0-9a-f]{1,2}$/i.test(raw)) {
+      plaintext.setAttribute("aria-invalid", "true");
       clearResult("Enter one hexadecimal byte (00–FF).");
-      return;
+      return null;
     }
+    plaintext.removeAttribute("aria-invalid");
+    return raw;
+  }
+
+  function compare(): void {
+    const raw = validateByte();
+    if (raw === null) return;
     const p = Number.parseInt(raw, 16);
     const indexedLines = observedLines(p, keyByte, "indexed");
     const uniformLines = observedLines(p, keyByte, "uniform");
@@ -57,8 +65,11 @@ export function cacheSection(keyByte: number): HTMLElement {
   }
 
   run.addEventListener("click", compare);
-  plaintext.addEventListener("input", () => clearResult("Input changed. Compare line observations to show a result."));
-  plaintext.addEventListener("change", compare);
+  plaintext.addEventListener("input", () => {
+    plaintext.removeAttribute("aria-invalid");
+    clearResult("Input changed. Compare line observations to show a result.");
+  });
+  plaintext.addEventListener("change", validateByte);
   queueMicrotask(compare);
 
   return el("section", { class: "panel", id: "cache-model", "aria-labelledby": "cache-title" }, [
@@ -73,6 +84,7 @@ export function cacheSection(keyByte: number): HTMLElement {
         plaintext,
       ]),
     ]),
+    el("p", { class: "note", id: "cache-byte-help" }, ["Enter one or two hexadecimal digits, then select Compare line observations."]),
     el("div", { class: "btn-row" }, [run]),
     el("div", { class: "cache-compare" }, [
       el("div", { class: "cache-card" }, [

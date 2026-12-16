@@ -41,6 +41,23 @@ test("the cache display retires stale observations as soon as the byte changes",
   await expect(old).toBeEmpty();
   await expect(other).toBeEmpty();
   await expect(page.getByRole("img")).toHaveCount(0);
+  await expect(control).toHaveAttribute("aria-invalid", "true");
+  await control.fill("");
+  await control.pressSequentially("100");
+  await expect(control).toHaveValue("100");
+  await control.press("Tab");
+  await expect(status).toContainText("Enter one hexadecimal byte");
+  await expect(old).toBeEmpty();
+
+  await control.fill("FF");
+  await control.press("Tab");
+  const compare = page.getByRole("button", { name: "Compare line observations" });
+  await expect(compare).toBeFocused();
+  await expect(control).not.toHaveAttribute("aria-invalid", "true");
+  await expect(old).toBeEmpty();
+  await compare.press("Enter");
+  await expect(old).toContainText("line (13)");
+  await expect(other).toContainText("all 256 possible key bytes");
   const scan = await new AxeBuilder({ page }).include("#cache-model")
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   expect(scan.violations).toEqual([]);
