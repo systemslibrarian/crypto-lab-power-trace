@@ -17,6 +17,7 @@ import {
   exampleCsv,
   download,
   copyText,
+  type CpaFigureState,
 } from "./io";
 
 /** The fixed demo target: byte 0 of this AES-128 key (0x2B). */
@@ -278,7 +279,7 @@ export function cpaSection(): HTMLElement {
   const csvBtn = el("button", { id: "cpa-csv", type: "button", class: "secondary" }, ["Download CSV"]);
   const repoStatus = statusRegion("cpa-repro-status");
   let frozen: Float64Array | undefined;
-  let lastRes: CpaResult | null = null;
+  let lastFigure: { settings: CpaFigureState; result: CpaResult } | null = null;
 
   let cache: { noise: number; seed: number; ts: TraceSet } | null = null;
   function tracesFor(noise: number, seed: number): TraceSet {
@@ -302,13 +303,14 @@ export function cpaSection(): HTMLElement {
     const seed = currentSeed();
     const ts = tracesFor(noise, seed);
     const res = cpaAttack(ts, n);
-    lastRes = res;
+    const settings = { traces: n, noise, seed };
+    lastFigure = { settings, result: res };
     const rank = res.ranking.indexOf(KEY_BYTE) + 1;
     const uniqueLeader = hasUniqueLeadingScore(res);
     const isRecovered = uniqueLeader && res.best === KEY_BYTE;
 
     // Keep the URL a live permalink to the current figure (no navigation).
-    history.replaceState(null, "", encodeHashState({ traces: n, noise, seed }));
+    history.replaceState(null, "", encodeHashState(settings));
 
     drawGuess((ctx, w, h, c) => drawGuessPlot(ctx, w, h, c, { scores: res.scores, trueByte: KEY_BYTE, recovered: isRecovered, frozen }));
     setAria(
@@ -406,9 +408,10 @@ export function cpaSection(): HTMLElement {
   runBtn.addEventListener("click", render);
 
   freezeBtn.addEventListener("click", () => {
-    if (!lastRes) return;
-    frozen = lastRes.scores.slice();
-    repoStatus.textContent = `Froze the current curve at ${traceSlider.value} traces / σ=${fmt(Number(noiseSlider.value) / 10, 1)}. Move the sliders to compare against it (faint gold overlay).`;
+    if (!lastFigure) return;
+    const { settings, result } = lastFigure;
+    frozen = result.scores.slice();
+    repoStatus.textContent = `Froze the current curve at ${settings.traces} traces / σ=${fmt(settings.noise, 1)} (seed ${settings.seed}). Move the sliders to compare against it (faint gold overlay).`;
     render();
   });
   clearBtn.addEventListener("click", () => {
@@ -417,31 +420,34 @@ export function cpaSection(): HTMLElement {
     render();
   });
   linkBtn.addEventListener("click", async () => {
-    const url = location.href;
-    const ok = await copyText(url);
-    repoStatus.textContent = ok ? "Copied a permalink to this exact figure to your clipboard." : `Permalink: ${url}`;
+    if (!lastFigure) return;
+    const url = new URL(location.href);
+    url.hash = encodeHashState(lastFigure.settings);
+    const ok = await copyText(url.href);
+    repoStatus.textContent = ok ? "Copied a permalink to the current simulated curve." : `Permalink: ${url.href}`;
   });
   jsonBtn.addEventListener("click", () => {
-    if (!lastRes) return;
-    const isRecovered = hasUniqueLeadingScore(lastRes) && lastRes.best === KEY_BYTE;
+    if (!lastFigure) return;
+    const { settings, result } = lastFigure;
+    const isRecovered = hasUniqueLeadingScore(result) && result.best === KEY_BYTE;
     const payload = {
       lab: "crypto-lab-power-trace",
       attack: "CPA (Brier-Clavier-Olivier 2004)",
-      settings: { traces: Number(traceSlider.value), noise: Number(noiseSlider.value) / 10, seed: currentSeed() },
+      settings,
       target: { key_byte_index: 0, true_byte_hex: hex(KEY_BYTE) },
       result: {
         recovered_byte_hex: isRecovered ? hex(KEY_BYTE) : null,
         recovered: isRecovered,
-        true_byte_rank: lastRes.ranking.indexOf(KEY_BYTE) + 1,
-        peak_correlation: Number(lastRes.scores[lastRes.best].toFixed(6)),
+        true_byte_rank: result.ranking.indexOf(KEY_BYTE) + 1,
+        peak_correlation: Number(result.scores[result.best].toFixed(6)),
       },
     };
     download("power-trace-cpa-result.json", JSON.stringify(payload, null, 2), "application/json");
     repoStatus.textContent = "Downloaded the result as JSON (settings + recovered byte + rank).";
   });
   csvBtn.addEventListener("click", () => {
-    if (!lastRes) return;
-    download("power-trace-cpa-correlations.csv", serializeGuessCsv(lastRes.scores), "text/csv");
+    if (!lastFigure) return;
+    download("power-trace-cpa-correlations.csv", serializeGuessCsv(lastFigure.result.scores), "text/csv");
     repoStatus.textContent = "Downloaded the per-guess correlations as CSV (256 rows).";
   });
 
@@ -493,7 +499,7 @@ export function cpaSection(): HTMLElement {
     table,
     el("p", { class: "subhead" }, ["Reproduce & compare"]),
     el("p", { class: "note" }, [
-      "Freeze the current curve to leave a faint baseline, then move a slider and compare. Copy a permalink that reopens this exact figure, or export the numbers.",
+      "Freeze the current curve to leave a faint baseline, then move a slider and compare. Copy a permalink for the current simulated curve, or export its numbers. The frozen overlay is local to this page.",
     ]),
     el("div", { class: "btn-row" }, [freezeBtn, clearBtn, linkBtn, jsonBtn, csvBtn]),
     repoStatus,
