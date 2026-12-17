@@ -65,7 +65,7 @@ test.describe("Countermeasures", () => {
     await page.goto(".");
     await page.locator("#cm-masking").check();
     await page.locator("#cm-run").click();
-    await expect(page.locator("#cm-verdict")).toContainText("Jittered trial");
+    await expect(page.locator("#cm-verdict")).toContainText("Configured byte did not rank first");
     await expect(page.locator("#cm-note")).toContainText("second-order", { ignoreCase: true });
 
     await page.locator("#cm-none").check();
