@@ -508,7 +508,7 @@ export function cpaSection(): HTMLElement {
       el("strong", {}, ["cryptographic result"]),
       " (AES ran correctly) and the ",
       el("strong", {}, ["security verdict"]),
-      " (its key leaked) are independent. A correct cipher whose key leaked reads as ALARM, not green — because color tracks whether the secret is still secret, not whether the function returned the right bytes.",
+      " (whether the configured key byte ranked first on its own in the simulation) answer different questions. A flagged key byte calls attention to leakage even when AES returns the correct bytes.",
     ]),
   ]);
 }
@@ -935,7 +935,7 @@ function scopingSection(): HTMLElement {
     ]),
     el("p", { class: "subhead" }, ["What this lab is not (and where to go instead)"]),
     el("ul", { class: "linklist" }, [
-      li("crypto-lab-timing-sidechannel", "https://systemslibrarian.github.io/crypto-lab-timing-sidechannel/", "an early-exit comparison timing attack; the cache-line exhibit above is a different, simulated timing channel."),
+      li("crypto-lab-timing-sidechannel", "https://systemslibrarian.github.io/crypto-lab-timing-sidechannel/", "an early-exit comparison timing attack. The cache-line exhibit above models which line was accessed. It does not measure time."),
       li("crypto-lab-timing-oracle", "https://systemslibrarian.github.io/crypto-lab-timing-oracle/", "a remote timing oracle — again duration, not power."),
       li("crypto-lab-lattice-fault", "https://systemslibrarian.github.io/crypto-lab-lattice-fault/", "fault injection and PQC/NTT leakage — a different physical channel, not covered here."),
       li("crypto-lab-rsa-educational", "https://systemslibrarian.github.io/crypto-lab-rsa-educational/", "the RSA arithmetic behind the SPA exhibit."),

@@ -12,6 +12,7 @@ test('measurement guidance scopes simulated rankings and trace counts', async ({
     hasText: 'The simulated trace counts apply to the selected classroom leakage and noise model.',
   });
   await expect(comparison).toContainText('Changing the seed gives another simulated sample');
+  await expect(comparison).toContainText('whether the configured key byte ranked first on its own in the simulation');
   await expect(imported).toContainText('A correlation score alone gives no estimate of the trace count needed on a particular device.');
   await expect(imported.getByRole('heading', { name: 'Inspect correlation on imported traces' })).toBeVisible();
   await expect(imported.getByLabel('Trace CSV file')).toBeVisible();
@@ -20,6 +21,8 @@ test('measurement guidance scopes simulated rankings and trace counts', async ({
 
   const honesty = page.locator('main > section').filter({ has: page.getByRole('heading', { name: 'Real crypto, simulated leakage' }) });
   await expect(honesty).toContainText('The trace counts shown here describe this simulation.');
+  const timingLink = honesty.getByRole('link', { name: 'crypto-lab-timing-sidechannel' });
+  await expect(timingLink.locator('..')).toContainText('The cache-line exhibit above models which line was accessed. It does not measure time.');
   await expect(honesty).toContainText('must be evaluated for the specific device and capture setup.');
   const sweep = page.locator('#noise-canvas');
   await expect(sweep).toHaveAccessibleName(/No noise-sweep checkpoints yet/);
