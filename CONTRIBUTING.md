@@ -11,7 +11,7 @@ teaching demos; the bar is **honest, correct, verified, accessible.**
 ## Quality gates (run before every push)
 
 ```bash
-npm test           # Vitest unit tests, incl. FIPS-197 KATs
+npm test           # Python kit tests, then Vitest unit tests, incl. FIPS-197 KATs
 npm run build      # tsc --noEmit (typecheck) + vite build
 npm run test:a11y  # Playwright: WCAG 2.1 AA + behavior E2E, both themes, on the built preview
 ```
@@ -31,8 +31,10 @@ its own:
 | Leakage | `src/leakage/` | HW/HD models, seeded RNG, simulated trace generation |
 | Attacks | `src/attack/` | Pearson, CPA, DPA, cross-correlation alignment |
 | SPA | `src/spa/` | Square-and-multiply modexp + exponent read-off |
+| Challenge | `src/challenge/`, `src/student-challenge.ts` | The game of the Python Challenge, and its panel |
+| Python kit | `python/` | The same game in Python, with starter, solution, fixture and tests |
 | UI | `src/ui/` | DOM/canvas helpers, chart drawers, panel wiring |
-| Gate | `e2e/` | `a11y.spec.ts` (axe) and `behavior.spec.ts` (teaching outcomes) |
+| Gate | `e2e/` | `a11y.spec.ts` (axe), `behavior.spec.ts` (teaching outcomes) and `challenge.spec.ts` (the Challenge) |
 
 See [`docs/TECHNICAL.md`](docs/TECHNICAL.md) for the formulas, the leakage model,
 and primary-source citations.

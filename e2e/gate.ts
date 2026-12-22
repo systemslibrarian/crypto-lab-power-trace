@@ -259,7 +259,11 @@ export async function boot(page: Page, theme: "dark" | "light"): Promise<void> {
   // named failure naming the locator.
   page.setDefaultTimeout(20_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
+  await page.addInitScript((t) => {
+    // The Challenge runs Python in a sandboxed frame, which has no localStorage.
+    if (window.top !== window) return;
+    localStorage.setItem("theme", t);
+  }, theme);
   await page.goto(".");
   expect(
     await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches),
@@ -849,15 +853,20 @@ async function refreshFocusRegions(page: Page): Promise<void> {
   });
 }
 
-/** Open every visible shut `<details>` by clicking its own summary. */
+/**
+ * Open every visible shut `<details>` of the exhibits by clicking its own summary.
+ *
+ * The Challenge is left out. It loads when the drive scrolls near it, so whether it is there during
+ * an exhibit's step depends on the scroll position. Its own states come at the end of the drive.
+ */
 async function openAllDisclosures(page: Page): Promise<number> {
-  const shut = page.locator("details:not([open]) > summary:visible");
+  const shut = page.locator("#app details:not([open]) > summary:visible");
   let opened = 0;
   for (let n = await shut.count(); n > 0 && opened < 20; n = await shut.count()) {
     await shut.first().click();
     opened += 1;
   }
-  await expect(page.locator("details:not([open]) > summary:visible")).toHaveCount(0);
+  await expect(page.locator("#app details:not([open]) > summary:visible")).toHaveCount(0);
   return opened;
 }
 
@@ -1094,4 +1103,24 @@ export async function driveAllStates(page: Page, theme: string): Promise<void> {
     "div.tablewrap [Noise cost table]",
     "div.tablewrap [SPA operation sequence]",
   ]);
+
+  // ── The Python Challenge, which arrives late: as loaded, won and stopped ─
+  await page.locator(".challenge-callout a").click();
+  const state = page.locator("#student-state");
+  await expect(state).toHaveAttribute("data-state", "ready");
+  await scanAt("Challenge as loaded");
+
+  await page.locator("#student-worked summary").click();
+  await page.locator("#student-load-worked").click();
+  await page.locator("#student-run").click();
+  await expect(state).toHaveAttribute("data-state", "complete", { timeout: 120_000 });
+  await expect(page.locator("#student-wins")).toHaveText("10");
+  // The worked solution is shown in a scrolling region of its own.
+  await refreshFocusRegions(page);
+  await scanAt("Challenge won");
+
+  await page.locator("#student-code").fill("def recover(oracle) -> bytes:\n    return bytes(1)\n");
+  await page.locator("#student-run").click();
+  await expect(state).toHaveAttribute("data-state", "error", { timeout: 120_000 });
+  await scanAt("Challenge stopped by an error");
 }

@@ -29,6 +29,9 @@ these calculations on simulated observations:
   T-table at the start of a 64-byte cache line. Four-byte entries give 16 entries
   per line across 16 lines. A first-round lookup shows one of those lines in the
   simulated observer’s view.
+- **A Python Challenge** — students write the correlation attack themselves, recover two bytes of
+  a fresh key, and find out how few simulated traces are enough. A second exercise runs the same
+  program against masked traces.
 
 **Security model:** this is a bench, not a device. No secrets are protected here; the AES
 key is a fixed teaching value and everything runs in the browser with no backend. The point
@@ -79,6 +82,61 @@ is to show *why the class of attack works*, not to break any specific hardware.
    measures browser timing, nor demonstrates full-key recovery. A real constant-time
    implementation requires more than this illustrative control.
 9. **Honesty panel** — what is real, what is simulated, and what this does not prove.
+10. **Challenge** — write your own attack in Python and measure it. See the next section.
+
+## Challenge: Recover Two Key Bytes from Power Traces
+
+The [Challenge](https://systemslibrarian.github.io/crypto-lab-power-trace/#challenge) at the end of the
+page lets students write and run Python in the page. It has two exercises, both at advanced level. The
+second one runs the program from the first one again.
+
+| Exercise | What the chip stores |
+| --- | --- |
+| Unprotected chip | every S-box output, as in Exhibit 2 at its starting noise (σ = 3.0) |
+| Masked chip | every S-box output XOR a new random byte, as in Exhibit 6 |
+
+**What the program receives.** `oracle.info()` returns the public S-box and the number of traces that a
+game may record. `oracle.traces(count)` records new traces. For each trace it returns plaintext bytes 0
+and 1 and four power samples, stored as whole numbers from 0 to 255. One of the four samples depends on
+key byte 0 and another one on key byte 1. The program is not told which ones. A game may record 500
+traces, in one call or in several.
+
+**What it must return.** Key byte 0 and key byte 1, as two bytes.
+
+**When a game is won.** Both key bytes must be right. Every game draws a new AES key, and every trace has
+its own random plaintext and noise. The result says how many traces the program used, so students can
+look for the smallest number that still works. An exception, a wrong return type, a wrong argument, too
+many traces or a timeout stops the run as an error and is never counted as a win.
+
+### What to expect
+
+| Program | Unprotected chip | Masked chip |
+| --- | --- | --- |
+| Worked solution with 400 traces | wins (loses fewer than 1 game in 100,000) | wins 1 game in 65,536 |
+| The same with 200, 125, 100 or 50 traces | wins 99%, 90%, 77% or 20% | wins 1 game in 65,536 |
+| Without the S-box: it counts the 1-bits of plaintext XOR guess | wins about 1 game in 100,000 | wins 1 game in 65,536 |
+| One bit of the S-box output (Exhibit 5) with 500 traces | wins about 15% | wins 1 game in 65,536 |
+| The starter, or any guess | wins 1 game in 65,536 | wins 1 game in 65,536 |
+
+Counted in 1-bits, the number of 1-bits in a random byte has a variance of 2, and the noise has a variance
+of 3 × 3 = 9. So the signal-to-noise ratio is 2/9, and the right key byte has a correlation of
+√(2 / (2 + 9)) = 0.43. With many
+traces, a wrong key byte stays below 0.1. The first number in the table is a bound over all wrong guesses
+that follows from these values. The percentages come from a separate simulation, with 3,000 games for each
+of them. Without the S-box, that simulation found each key byte in about 3 of 1,000 tries, so both are right
+in about 1 game in 100,000. A mask makes every stored value completely random, so in this model no program
+can do better than a guess. The numbers describe this simulation, not a real chip.
+
+The traces come from the lab's own bench in `src/leakage/`. The rules of the game are in
+`src/challenge/key-bytes.ts`. Python runs in the browser with Pyodide, in its own worker. It is served
+from this site and is loaded only when a program runs for the first time.
+
+### The Python kit
+
+The folder [`python/`](python/README.md) plays the same games on your own computer. It needs Python 3.10
+or newer and no other packages. The page offers it as a ZIP file. It contains the starter, the worked
+solution, a separate Python version of the game, expected values made by an independent script, and its own
+tests. With `--trials 200` it measures a success rate more exactly than the page.
 
 ## When to Use It
 
@@ -146,7 +204,7 @@ countermeasures whose effectiveness depends on the implementation.
 ```bash
 npm install
 npm run dev        # http://localhost:5173/crypto-lab-power-trace/
-npm test           # unit tests incl. FIPS-197 KATs
+npm test           # tests of the Python kit, then unit tests incl. FIPS-197 KATs
 npm run build      # typecheck + production build
 npm run test:a11y  # WCAG 2.1 AA gate (both themes) against the built preview
 ```
@@ -167,7 +225,11 @@ Local a11y preview runs on port **4288** (`npm run preview -- --port 4288 --stri
 ## Build & Verify
 
 - **Unit tests** (Vitest), colocated as `src/**/*.test.ts`, including the cache-line model,
-  all passing.
+  all passing: 73 tests in 14 files. 13 of them check the game of the Challenge.
+- **Tests of the Python kit** (`npm run test:python`): 10 tests. They play the kit's games and check them
+  against the same expected values as the unit tests of the Challenge (`python/fixtures/key-bytes.json`).
+- **Deliberate mistakes** (`npm run test:challenge-mutations`): 72 changes to the rules of the Challenge,
+  one at a time. For each one, a named test must fail. The result is in `mutation-evidence-challenge.json`.
 - **AES-128 known-answer tests:** two encryption examples from the [original FIPS 197,
   Appendix B and §C.1](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.197.pdf),
   and a separate all-zero key and all-zero block check (`src/aes/aes.test.ts`).
@@ -178,17 +240,21 @@ Local a11y preview runs on port **4288** (`npm run preview -- --port 4288 --stri
   teaching outcomes — CPA recovers `0x2B`, the verdict flips as trace count climbs, the configured byte moves to rank one after resynchronization in the fixed fixture, the masked first-order trial is unresolved in the fixed sample, a permalink
   restores the exact figure, the example CSV round-trips through the real import pipeline and
   recovers `0x2B`, and the theme choice persists across reload.
+- **Challenge E2E** (`e2e/challenge.spec.ts`): 17 tests run real Python in the page. The worked solution wins
+  every game against the unprotected chip and none against the masked chip. The starter and an attack
+  without the S-box win none. Other tests cover errors, share links, late loading and small screens.
 - **Accessibility gate:** `@axe-core/playwright` scans the production build for zero WCAG
   2.1 A/AA violations in **both** themes, and blocks the GitHub Pages deploy on any failure.
 - **CI on every PR** (`.github/workflows/ci.yml`) runs unit tests, the typechecked build, a
-  **bundle-size budget** (`npm run size`), and the a11y + behavior gate before merge;
+  **bundle-size budget** (`npm run size`), and the whole `e2e/` folder before merge;
   `deploy.yml` runs the same on `main` and only then publishes.
 
 ## Performance
 
 CPA over all 256 guesses at 5,000 traces runs in well under a second in the browser; the
 headline sliders recompute on `requestAnimationFrame`. Trace sets are generated once per
-`(noise, seed)` pair and cached. Everything is deterministic: the same seed, trace count, and
+`(noise, seed)` pair and cached. The Challenge loads later, in files of its own, when a reader comes near it.
+So the size limits of the first paint are the same as before, and the late files have limits of their own. Everything is deterministic: the same seed, trace count, and
 noise reproduce the exact figure, so README/appendix claims regenerate from documented
 settings.
 

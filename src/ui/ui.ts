@@ -3,6 +3,7 @@ import { el, hex, fmt } from "./dom";
 import { bindChart, initCanvasTheming } from "./canvas";
 import { drawGuessPlot, drawSeparation, drawNoiseCurve, drawSpaTrace } from "./charts";
 import { cacheSection } from "./cache";
+import { isChallengeLink } from "../challenge-link";
 import { hexToBytes } from "../aes/aes";
 import { generateTraces, type TraceSet } from "../leakage/traces";
 import { cpaAttack, cpaSeparation, cpaFromArrays, type CpaResult } from "../attack/cpa";
@@ -68,6 +69,12 @@ function hero(): HTMLElement {
         "Constant-time execution alone cannot prevent power or EM leakage. The simulated AES traces model data-dependent power without modeling timing. The separate modular exponentiation exhibit draws differences in the operation sequence.",
       ]),
     ]),
+  ]);
+}
+
+function challengeCallout(): HTMLElement {
+  return el("aside", { class: "challenge-callout", "aria-label": "Student challenge" }, [
+    el("a", { href: "#challenge" }, ["🎯 Challenge — write your own attack in Python and measure it →"]),
   ]);
 }
 
@@ -280,6 +287,7 @@ export function cpaSection(): HTMLElement {
   const repoStatus = statusRegion("cpa-repro-status");
   let frozen: Float64Array | undefined;
   let lastFigure: { settings: CpaFigureState; result: CpaResult } | null = null;
+  let keepAddress = isChallengeLink();
 
   let cache: { noise: number; seed: number; ts: TraceSet } | null = null;
   function tracesFor(noise: number, seed: number): TraceSet {
@@ -310,7 +318,9 @@ export function cpaSection(): HTMLElement {
     const isRecovered = uniqueLeader && res.best === KEY_BYTE;
 
     // Keep the URL a live permalink to the current figure (no navigation).
-    history.replaceState(null, "", encodeHashState(settings));
+    // A link to the Challenge keeps its address until the reader changes the figure.
+    if (keepAddress) keepAddress = false;
+    else history.replaceState(null, "", encodeHashState(settings));
 
     drawGuess((ctx, w, h, c) => drawGuessPlot(ctx, w, h, c, { scores: res.scores, trueByte: KEY_BYTE, recovered: isRecovered, frozen }));
     setAria(
@@ -956,6 +966,7 @@ export function initUi(): void {
   // banner landmark — the shared top bar is the page's only banner.
   const main = el("main", {}, [
     hero(),
+    challengeCallout(),
     intro(),
     spaSection(),
     cpaSection(),
