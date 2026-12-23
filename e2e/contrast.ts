@@ -610,12 +610,15 @@ export async function auditContrast(page: Page): Promise<ContrastFailure[]> {
      * `aria-hidden` but still painted is skipped by BOTH oracles, so what this
      * lab hides was enumerated and measured by hand rather than assumed.
      *
-     * This lab hides NOTHING with `aria-hidden` in its own markup — checked
-     * rather than assumed, and `gate.ts` asserts it in every driven state, so
-     * the exclusion cannot quietly start covering something. The only
-     * `aria-hidden` elements on the page are the shared top bar's two SVG
-     * glyphs. Every chart takes the other route instead: `role="img"` with a
-     * written label, which keeps it exposed.
+     * This lab hides one thing in its own markup: the two-digit ordinal of
+     * each exhibit-strip link (`.exhibit-strip-num`), so that the link is named
+     * by its exhibit's title alone. That ordinal is still painted text, so the
+     * walk below measures it IN SPITE of `aria-hidden` rather than leave it in
+     * the shared blind spot. `gate.ts` asserts in every driven state that
+     * nothing else in `#app` is `aria-hidden`, so the exclusion cannot quietly
+     * start covering something. The only other `aria-hidden` elements on the
+     * page are the shared top bar's two SVG glyphs. Every chart takes the other
+     * route instead: `role="img"` with a written label, which keeps it exposed.
      *
      * That matters here more than usual, because the blind spot is exactly
      * where a live readout could hide: every recovered key byte, rank,
@@ -702,7 +705,8 @@ export async function auditContrast(page: Page): Promise<ContrastFailure[]> {
       if (!text) continue;
       if (!isVisible(el)) continue;
       if (inactive(el)) continue;
-      if (ariaHidden(el)) continue;
+      // The strip's ordinals are hidden from assistive technology but painted: measure them anyway.
+      if (ariaHidden(el) && !el.matches('.exhibit-strip-num')) continue;
       if (nonRenderingSvgText(el)) continue;
 
       const cs = styleOf(el);

@@ -3,6 +3,7 @@ import { el, hex, fmt } from "./dom";
 import { bindChart, initCanvasTheming } from "./canvas";
 import { drawGuessPlot, drawSeparation, drawNoiseCurve, drawSpaTrace } from "./charts";
 import { cacheSection } from "./cache";
+import { exhibitStrip, markCurrentExhibit, type StripItem } from "./strip";
 import { isChallengeLink } from "../challenge-link";
 import { hexToBytes } from "../aes/aes";
 import { generateTraces, type TraceSet } from "../leakage/traces";
@@ -962,23 +963,33 @@ export function initUi(): void {
   const app = document.getElementById("app");
   if (!app) return;
   initCanvasTheming();
+  // Each exhibit gets the id its strip link jumps to. The cache exhibit keeps the id it already had,
+  // and the Challenge panel (#challenge) follows <main> in index.html.
+  const exhibits: [StripItem, HTMLElement][] = [
+    [{ id: "exhibit-1", title: "Simple Power Analysis" }, spaSection()],
+    [{ id: "exhibit-2", title: "Correlation Power Analysis" }, cpaSection()],
+    [{ id: "exhibit-3", title: "The economics of noise" }, noiseSection()],
+    [{ id: "exhibit-4", title: "Trace misalignment" }, misalignSection()],
+    [{ id: "exhibit-5", title: "DPA vs CPA" }, dpaCpaSection()],
+    // A soft hyphen: on a desktop the word is wider than its cell.
+    [{ id: "exhibit-6", title: "Counter\u00ADmeasures" }, countermeasuresSection()],
+    [{ id: "exhibit-7", title: "Bring your own traces" }, importSection()],
+    [{ id: "cache-model", title: "Cache-line model" }, cacheSection(KEY_BYTE)],
+    [{ id: "honesty", title: "Honesty panel" }, scopingSection()],
+  ];
+  for (const [item, section] of exhibits) section.id = item.id;
+  const strip = exhibitStrip([...exhibits.map(([item]) => item), { id: "challenge", title: "Challenge" }]);
   // The hero lives INSIDE <main> so its <header> is page content, not a second
   // banner landmark — the shared top bar is the page's only banner.
   const main = el("main", {}, [
     hero(),
     challengeCallout(),
+    strip,
     intro(),
-    spaSection(),
-    cpaSection(),
-    noiseSection(),
-    misalignSection(),
-    dpaCpaSection(),
-    countermeasuresSection(),
-    importSection(),
-    cacheSection(KEY_BYTE),
-    scopingSection(),
+    ...exhibits.map(([, section]) => section),
   ]);
   app.append(main);
+  markCurrentExhibit(strip);
 }
 
 /* ---- small element helpers ------------------------------------------ */

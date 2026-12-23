@@ -156,6 +156,9 @@
     else dedupeBanner();
   })();
 </script>
+    <!-- One column: the exhibits in <main> (built into #app by src/ui/ui.ts), the Challenge, Further reading,
+         Related demos and the verse share its left and right edges. -->
+    <div class="page-column">
     <div id="app"></div>
     <section id="challenge" class="challenge-shell" aria-label="Challenge">
       <p role="alert" hidden>The Challenge could not be loaded. Check your connection, then reload this page.</p>
@@ -194,9 +197,10 @@
 
 <!-- END GENERATED RELATED DEMOS -->
 
-<footer class="scripture-footer page-footer">
+<footer class="scripture-footer">
       <p>So whether you eat or drink or whatever you do, do it all for the glory of God. — 1 Corinthians 10:31</p>
     </footer>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -155,7 +155,7 @@ async function expectNotBlank(page: Page, label: string): Promise<void> {
 }
 
 /**
- * Nothing inside `#app` may be `aria-hidden`.
+ * Nothing inside `#app` may be `aria-hidden`, except the exhibit strip's ordinals.
  *
  * `aria-hidden` is the shared blind spot: axe's `color-contrast` rule skips it
  * and so does the arithmetic walk in `contrast.ts`, by design, because neither
@@ -164,24 +164,42 @@ async function expectNotBlank(page: Page, label: string): Promise<void> {
  * page is full of live readouts, every one of them a recovered key byte, a rank,
  * a correlation or a security verdict.
  *
- * The lab currently hides nothing of its own; the only `aria-hidden` elements in
- * the document are the shared top bar's two SVG glyphs, which is why the
- * assertion is scoped to `#app`. Asserting it in every driven state is what
- * keeps the two oracles' shared exclusion from quietly starting to cover
- * something.
+ * The lab hides one thing of its own: the two-digit ordinal in each link of the
+ * exhibit strip (`<span class="exhibit-strip-num" aria-hidden="true">01</span>`),
+ * which the fleet's page standard hides so that each link is named by its
+ * exhibit's title alone. It carries a position, never a value, and it is not
+ * left in the blind spot: `contrast.ts` measures it in spite of `aria-hidden`.
+ * So exactly that span is allowed — a direct child of an `a.exhibit-strip-item`
+ * in `nav.exhibit-strip`, two digits and nothing else, numbered 01, 02, ... in
+ * page order — and anything else `aria-hidden` in `#app` still fails. The only
+ * other `aria-hidden` elements in the document are the shared top bar's two SVG
+ * glyphs, which is why the assertion is scoped to `#app`. Asserting it in every
+ * driven state is what keeps the two oracles' shared exclusion from quietly
+ * starting to cover something.
  */
 async function expectNothingAriaHidden(page: Page, label: string): Promise<void> {
-  const hidden = await page.evaluate(() =>
-    Array.from(document.querySelectorAll('#app [aria-hidden="true"]')).map((el) => {
-      const cls = el.getAttribute("class");
-      return (
-        el.tagName.toLowerCase() +
-        (el.id ? `#${el.id}` : "") +
-        (cls ? `.${cls.trim().split(/\s+/).join(".")}` : "")
-      );
-    }),
+  const { hidden, ordinals } = await page.evaluate(() => {
+    const isOrdinal = (el: Element): boolean =>
+      el.matches("nav.exhibit-strip a.exhibit-strip-item > span.exhibit-strip-num") &&
+      el.children.length === 0 &&
+      /^\d{2}$/.test(el.textContent ?? "");
+    const all = Array.from(document.querySelectorAll('#app [aria-hidden="true"]'));
+    return {
+      hidden: all.filter((el) => !isOrdinal(el)).map((el) => {
+        const cls = el.getAttribute("class");
+        return (
+          el.tagName.toLowerCase() +
+          (el.id ? `#${el.id}` : "") +
+          (cls ? `.${cls.trim().split(/\s+/).join(".")}` : "")
+        );
+      }),
+      ordinals: all.filter(isOrdinal).map((el) => el.textContent),
+    };
+  });
+  expect(hidden, `nothing in #app but the strip's ordinals may be aria-hidden in state: ${label}`).toEqual([]);
+  expect(ordinals, `the strip's hidden ordinals are 01, 02, ... in order in state: ${label}`).toEqual(
+    ordinals.map((_, i) => String(i + 1).padStart(2, "0")),
   );
-  expect(hidden, `nothing in #app may be aria-hidden in state: ${label}`).toEqual([]);
 }
 
 /**
@@ -709,7 +727,8 @@ let verifiedFocusRegions = new Set<string>();
  * replaces looked at — is not a complete oracle:
  *
  *  - reduced-motion end state (`expectNotBlank`).
- *  - nothing in `#app` is `aria-hidden` (`expectNothingAriaHidden`), which is the
+ *  - nothing in `#app` is `aria-hidden` but the strip's ordinals, which the
+ *    arithmetic contrast walk measures anyway (`expectNothingAriaHidden`): the
  *    one exclusion both contrast oracles share.
  *  - `violations`, over axe's FULL default rule set, filtered to the WCAG tags
  *    plus `EXTRA_RULES`.
