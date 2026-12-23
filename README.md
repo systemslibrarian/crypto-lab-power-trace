@@ -211,17 +211,6 @@ npm run test:a11y  # WCAG 2.1 AA gate (both themes) against the built preview
 
 Local a11y preview runs on port **4288** (`npm run preview -- --port 4288 --strictPort`).
 
-## Related Demos
-
-- [crypto-lab-rsa-educational](https://systemslibrarian.github.io/crypto-lab-rsa-educational/)
-  — the RSA arithmetic behind the SPA exhibit.
-- [crypto-lab-timing-sidechannel](https://systemslibrarian.github.io/crypto-lab-timing-sidechannel/)
-  — an early-exit secret-comparison timing attack, distinct from the cache-line model here.
-- [crypto-lab-timing-oracle](https://systemslibrarian.github.io/crypto-lab-timing-oracle/)
-  — a remote timing oracle.
-- [crypto-lab-lattice-fault](https://systemslibrarian.github.io/crypto-lab-lattice-fault/)
-  — fault injection and PQC/NTT leakage, a different physical channel.
-
 ## Build & Verify
 
 - **Unit tests** (Vitest), colocated as `src/**/*.test.ts`, including the cache-line model,
@@ -294,9 +283,29 @@ Exhibit 6 includes a visible source note. Its simulated AES traces do not model 
 
 <!-- BEGIN GENERATED FURTHER READING -->
 
+The research papers and specifications behind this lab: where each construction comes from, the attacks and analyses that test it, and the standards it follows. Each note says what that source adds to this lab.
+
 - **AES specification.** National Institute of Standards and Technology (US). Advanced Encryption Standard (AES). FIPS 197, updated 2023. [doi:10.6028/NIST.FIPS.197-upd1](https://doi.org/10.6028/NIST.FIPS.197-upd1). The defining standard for the AES-128 computation.
+- **Simple and differential power analysis.** Paul Kocher, Joshua Jaffe, Benjamin Jun, Pankaj Rohatgi. Introduction to differential power analysis. Journal of Cryptographic Engineering 1(1), 2011, pp. 5-27. [doi:10.1007/s13389-011-0006-y](https://doi.org/10.1007/s13389-011-0006-y). Shows how power measurements reveal both the operations a device performs and the data it processes, and how that leakage yields secret keys; the background for Exhibit 1, which reads an exponent from the operation sequence, and for the differential power analysis of Exhibit 5.
+- **Correlation power analysis.** Eric Brier, Christophe Clavier, Francis Olivier. Correlation Power Analysis with a Leakage Model. Cryptographic Hardware and Embedded Systems — CHES 2004, 2004, pp. 16-29. [doi:10.1007/978-3-540-28632-5_2](https://doi.org/10.1007/978-3-540-28632-5_2). Correlates the power that a leakage model predicts for each key guess with the measured power; the attack of Exhibit 2 and of the Challenge, and the CPA side of Exhibit 5.
+- **DPA against hardware countermeasures.** Christophe Clavier, Jean-Sébastien Coron, Nora Dabbous. Differential Power Analysis in the Presence of Hardware Countermeasures. Cryptographic Hardware and Embedded Systems — CHES 2000, 2000, pp. 252-263. [doi:10.1007/3-540-44499-8_20](https://doi.org/10.1007/3-540-44499-8_20). Adapts DPA to hardware countermeasures that raise the cost of an attack rather than make it infeasible, among them random interrupts that shift the leaking operation in time from trace to trace; background for the misaligned traces of Exhibit 4.
 - **Private-circuit countermeasure construction.** Yuval Ishai, Amit Sahai, David Wagner. Private Circuits: Securing Hardware against Probing Attacks. Advances in Cryptology — CRYPTO 2003, 2003, pp. 463-481. [doi:10.1007/978-3-540-45146-4_27](https://doi.org/10.1007/978-3-540-45146-4_27). The original ISW defensive circuit-protection construction for further study.
+- **Second-order attack on masking.** Thomas S. Messerges. Using Second-Order Power Analysis to Attack DPA Resistant Software. Cryptographic Hardware and Embedded Systems — CHES 2000, 2000, pp. 238-251. [doi:10.1007/3-540-44499-8_19](https://doi.org/10.1007/3-540-44499-8_19). Attacks software made resistant to first-order DPA with second-order power analysis, which combines two leaking points of each trace; the attack that the masking panel of Exhibit 6 and the masked-chip exercise of the Challenge name but do not build.
+- **Shuffling as a countermeasure.** Nicolas Veyrat-Charvillon, Marcel Medwed, Stéphanie Kerckhof, François-Xavier Standaert. Shuffling against Side-Channel Attacks: A Comprehensive Study with Cautionary Note. Advances in Cryptology — ASIACRYPT 2012, 2012, pp. 740-757. [doi:10.1007/978-3-642-34961-4_44](https://doi.org/10.1007/978-3-642-34961-4_44). A study of shuffling, one of the countermeasures that Exhibit 6 compares, which measures the security it adds and closes with a cautionary note on its weaker variants.
+- **Cache attacks on AES.** Dag Arne Osvik, Adi Shamir, Eran Tromer. Cache Attacks and Countermeasures: The Case of AES. Topics in Cryptology — CT-RSA 2006, published 2005, pp. 1-20. [doi:10.1007/11605805_1](https://doi.org/10.1007/11605805_1). Shows how the cache lines that AES table lookups touch leak the key, with attacks and countermeasures; the channel that Exhibit 8 models with one idealized cache line.
 
 <!-- END GENERATED FURTHER READING -->
 
 The page and this list share `src/reading.json`. Run `npm run reading:write` in the application directory after editing it; the build runs `npm run reading:check`. [The verification record](docs/doi-verification.json) records bibliographic metadata and editions. Existing cryptographic code and dated research claims are unchanged.
+
+## Related demos
+
+<!-- BEGIN GENERATED RELATED DEMOS -->
+
+- [Masked Core](https://systemslibrarian.github.io/crypto-lab-masked-core/)
+- [Educational RSA](https://systemslibrarian.github.io/crypto-lab-rsa-educational/)
+- [Timing Side-Channel](https://systemslibrarian.github.io/crypto-lab-timing-sidechannel/)
+- [Timing Oracle](https://systemslibrarian.github.io/crypto-lab-timing-oracle/)
+- [Lattice Fault](https://systemslibrarian.github.io/crypto-lab-lattice-fault/)
+
+<!-- END GENERATED RELATED DEMOS -->

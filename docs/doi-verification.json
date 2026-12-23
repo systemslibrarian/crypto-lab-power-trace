@@ -43,6 +43,109 @@
       "catalogId": "CL14445",
       "catalogRowAtCheck": 38512,
       "citation": "Yuval Ishai, Amit Sahai, David Wagner. Private Circuits: Securing Hardware against Probing Attacks. Advances in Cryptology — CRYPTO 2003, 2003, pp. 463-481."
+    },
+    {
+      "doi": "10.1007/s13389-011-0006-y",
+      "title": "Introduction to differential power analysis",
+      "authors": [
+        "Paul C. Kocher",
+        "Joshua S. Jaffe",
+        "Benjamin Jun",
+        "Pankaj Rohatgi"
+      ],
+      "year": 2011,
+      "venue": "Journal of Cryptographic Engineering, vol. 1, no. 1",
+      "publisher": "Springer Science+Business Media",
+      "pages": "5-27",
+      "catalogId": "CM571",
+      "citation": "Paul Kocher, Joshua Jaffe, Benjamin Jun, Pankaj Rohatgi. Introduction to differential power analysis. Journal of Cryptographic Engineering 1(1), 2011, pp. 5-27.",
+      "checkedUtc": "2026-12-23",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1007/s13389-011-0006-y"
+    },
+    {
+      "doi": "10.1007/978-3-540-28632-5_2",
+      "title": "Correlation Power Analysis with a Leakage Model",
+      "authors": [
+        "Éric Brier",
+        "Christophe Clavier",
+        "Francis Olivier"
+      ],
+      "year": 2004,
+      "venue": "Cryptographic Hardware and Embedded Systems — CHES 2004",
+      "publisher": "Springer Science+Business Media",
+      "pages": "16-29",
+      "catalogId": "CL13869",
+      "citation": "Eric Brier, Christophe Clavier, Francis Olivier. Correlation Power Analysis with a Leakage Model. Cryptographic Hardware and Embedded Systems — CHES 2004, 2004, pp. 16-29.",
+      "checkedUtc": "2026-12-23",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1007/978-3-540-28632-5_2"
+    },
+    {
+      "doi": "10.1007/3-540-44499-8_20",
+      "title": "Differential Power Analysis in the Presence of Hardware Countermeasures",
+      "authors": [
+        "Christophe Clavier",
+        "Jean-Sébastien Coron",
+        "Nora Dabbous"
+      ],
+      "year": 2000,
+      "venue": "Cryptographic Hardware and Embedded Systems — CHES 2000",
+      "publisher": "Springer Science+Business Media",
+      "pages": "252-263",
+      "catalogId": "CL14506",
+      "citation": "Christophe Clavier, Jean-Sébastien Coron, Nora Dabbous. Differential Power Analysis in the Presence of Hardware Countermeasures. Cryptographic Hardware and Embedded Systems — CHES 2000, 2000, pp. 252-263.",
+      "checkedUtc": "2026-12-23",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1007/3-540-44499-8_20"
+    },
+    {
+      "doi": "10.1007/3-540-44499-8_19",
+      "title": "Using Second-Order Power Analysis to Attack DPA Resistant Software",
+      "authors": [
+        "Thomas S. Messerges"
+      ],
+      "year": 2000,
+      "venue": "Cryptographic Hardware and Embedded Systems — CHES 2000",
+      "publisher": "Springer Science+Business Media",
+      "pages": "238-251",
+      "catalogId": "CL13171",
+      "citation": "Thomas S. Messerges. Using Second-Order Power Analysis to Attack DPA Resistant Software. Cryptographic Hardware and Embedded Systems — CHES 2000, 2000, pp. 238-251.",
+      "checkedUtc": "2026-12-23",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1007/3-540-44499-8_19"
+    },
+    {
+      "doi": "10.1007/978-3-642-34961-4_44",
+      "title": "Shuffling against Side-Channel Attacks: A Comprehensive Study with Cautionary Note",
+      "authors": [
+        "Nicolas Veyrat-Charvillon",
+        "Marcel Medwed",
+        "Stéphanie Kerckhof",
+        "François-Xavier Standaert"
+      ],
+      "year": 2012,
+      "venue": "Advances in Cryptology — ASIACRYPT 2012",
+      "publisher": "Springer Science+Business Media",
+      "pages": "740-757",
+      "catalogId": "CL16052",
+      "citation": "Nicolas Veyrat-Charvillon, Marcel Medwed, Stéphanie Kerckhof, François-Xavier Standaert. Shuffling against Side-Channel Attacks: A Comprehensive Study with Cautionary Note. Advances in Cryptology — ASIACRYPT 2012, 2012, pp. 740-757.",
+      "checkedUtc": "2026-12-23",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1007/978-3-642-34961-4_44"
+    },
+    {
+      "doi": "10.1007/11605805_1",
+      "title": "Cache Attacks and Countermeasures: The Case of AES",
+      "authors": [
+        "Dag Arne Osvik",
+        "Adi Shamir",
+        "Eran Tromer"
+      ],
+      "year": 2005,
+      "venue": "Topics in Cryptology — CT-RSA 2006",
+      "publisher": "Springer Science+Business Media",
+      "pages": "1-20",
+      "catalogId": "EP2005-0271",
+      "citation": "Dag Arne Osvik, Adi Shamir, Eran Tromer. Cache Attacks and Countermeasures: The Case of AES. Topics in Cryptology — CT-RSA 2006, published 2005, pp. 1-20.",
+      "checkedUtc": "2026-12-23",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1007/11605805_1",
+      "note": "OpenAlex gives the publication date 2005-12-22 for the CT-RSA 2006 proceedings."
     }
   ]
 }

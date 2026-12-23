@@ -164,23 +164,37 @@
 
 <section id="further-reading" aria-labelledby="further-reading-title">
     <h2 id="further-reading-title">Further reading</h2>
-    <p>Background construction papers and specifications for the components used or compared in this lab.</p>
-    <ul>
+    <p>The research papers and specifications behind this lab: where each construction comes from, the attacks and analyses that test it, and the standards it follows. Each note says what that source adds to this lab.</p>
+    <ul role="list">
       <li><strong>AES specification.</strong> National Institute of Standards and Technology (US). Advanced Encryption Standard (AES). FIPS 197, updated 2023. <a href="https://doi.org/10.6028/NIST.FIPS.197-upd1" target="_blank" rel="noopener noreferrer">doi:10.6028/NIST.FIPS.197-upd1</a>. The defining standard for the AES-128 computation.</li>
+      <li><strong>Simple and differential power analysis.</strong> Paul Kocher, Joshua Jaffe, Benjamin Jun, Pankaj Rohatgi. Introduction to differential power analysis. Journal of Cryptographic Engineering 1(1), 2011, pp. 5-27. <a href="https://doi.org/10.1007/s13389-011-0006-y" target="_blank" rel="noopener noreferrer">doi:10.1007/s13389-011-0006-y</a>. Shows how power measurements reveal both the operations a device performs and the data it processes, and how that leakage yields secret keys; the background for Exhibit 1, which reads an exponent from the operation sequence, and for the differential power analysis of Exhibit 5.</li>
+      <li><strong>Correlation power analysis.</strong> Eric Brier, Christophe Clavier, Francis Olivier. Correlation Power Analysis with a Leakage Model. Cryptographic Hardware and Embedded Systems — CHES 2004, 2004, pp. 16-29. <a href="https://doi.org/10.1007/978-3-540-28632-5_2" target="_blank" rel="noopener noreferrer">doi:10.1007/978-3-540-28632-5_2</a>. Correlates the power that a leakage model predicts for each key guess with the measured power; the attack of Exhibit 2 and of the Challenge, and the CPA side of Exhibit 5.</li>
+      <li><strong>DPA against hardware countermeasures.</strong> Christophe Clavier, Jean-Sébastien Coron, Nora Dabbous. Differential Power Analysis in the Presence of Hardware Countermeasures. Cryptographic Hardware and Embedded Systems — CHES 2000, 2000, pp. 252-263. <a href="https://doi.org/10.1007/3-540-44499-8_20" target="_blank" rel="noopener noreferrer">doi:10.1007/3-540-44499-8_20</a>. Adapts DPA to hardware countermeasures that raise the cost of an attack rather than make it infeasible, among them random interrupts that shift the leaking operation in time from trace to trace; background for the misaligned traces of Exhibit 4.</li>
       <li><strong>Private-circuit countermeasure construction.</strong> Yuval Ishai, Amit Sahai, David Wagner. Private Circuits: Securing Hardware against Probing Attacks. Advances in Cryptology — CRYPTO 2003, 2003, pp. 463-481. <a href="https://doi.org/10.1007/978-3-540-45146-4_27" target="_blank" rel="noopener noreferrer">doi:10.1007/978-3-540-45146-4_27</a>. The original ISW defensive circuit-protection construction for further study.</li>
+      <li><strong>Second-order attack on masking.</strong> Thomas S. Messerges. Using Second-Order Power Analysis to Attack DPA Resistant Software. Cryptographic Hardware and Embedded Systems — CHES 2000, 2000, pp. 238-251. <a href="https://doi.org/10.1007/3-540-44499-8_19" target="_blank" rel="noopener noreferrer">doi:10.1007/3-540-44499-8_19</a>. Attacks software made resistant to first-order DPA with second-order power analysis, which combines two leaking points of each trace; the attack that the masking panel of Exhibit 6 and the masked-chip exercise of the Challenge name but do not build.</li>
+      <li><strong>Shuffling as a countermeasure.</strong> Nicolas Veyrat-Charvillon, Marcel Medwed, Stéphanie Kerckhof, François-Xavier Standaert. Shuffling against Side-Channel Attacks: A Comprehensive Study with Cautionary Note. Advances in Cryptology — ASIACRYPT 2012, 2012, pp. 740-757. <a href="https://doi.org/10.1007/978-3-642-34961-4_44" target="_blank" rel="noopener noreferrer">doi:10.1007/978-3-642-34961-4_44</a>. A study of shuffling, one of the countermeasures that Exhibit 6 compares, which measures the security it adds and closes with a cautionary note on its weaker variants.</li>
+      <li><strong>Cache attacks on AES.</strong> Dag Arne Osvik, Adi Shamir, Eran Tromer. Cache Attacks and Countermeasures: The Case of AES. Topics in Cryptology — CT-RSA 2006, published 2005, pp. 1-20. <a href="https://doi.org/10.1007/11605805_1" target="_blank" rel="noopener noreferrer">doi:10.1007/11605805_1</a>. Shows how the cache lines that AES table lookups touch leak the key, with attacks and countermeasures; the channel that Exhibit 8 models with one idealized cache line.</li>
     </ul>
   </section>
 
 <!-- END GENERATED FURTHER READING -->
 
+<!-- BEGIN GENERATED RELATED DEMOS -->
+
+<nav class="related-demos" aria-labelledby="related-demos-title">
+    <h2 id="related-demos-title">Related demos</h2>
+    <ul role="list">
+      <li><a href="https://systemslibrarian.github.io/crypto-lab-masked-core/">Masked Core</a></li>
+      <li><a href="https://systemslibrarian.github.io/crypto-lab-rsa-educational/">Educational RSA</a></li>
+      <li><a href="https://systemslibrarian.github.io/crypto-lab-timing-sidechannel/">Timing Side-Channel</a></li>
+      <li><a href="https://systemslibrarian.github.io/crypto-lab-timing-oracle/">Timing Oracle</a></li>
+      <li><a href="https://systemslibrarian.github.io/crypto-lab-lattice-fault/">Lattice Fault</a></li>
+    </ul>
+  </nav>
+
+<!-- END GENERATED RELATED DEMOS -->
+
 <footer class="scripture-footer page-footer">
-      <p>
-        Related demos:
-        <a href="https://systemslibrarian.github.io/crypto-lab-rsa-educational/">crypto-lab-rsa-educational</a> ·
-        <a href="https://systemslibrarian.github.io/crypto-lab-timing-sidechannel/">crypto-lab-timing-sidechannel</a> ·
-        <a href="https://systemslibrarian.github.io/crypto-lab-timing-oracle/">crypto-lab-timing-oracle</a> ·
-        <a href="https://systemslibrarian.github.io/crypto-lab-lattice-fault/">crypto-lab-lattice-fault</a>
-      </p>
       <p>So whether you eat or drink or whatever you do, do it all for the glory of God. — 1 Corinthians 10:31</p>
     </footer>
     <script type="module" src="/src/main.ts"></script>
