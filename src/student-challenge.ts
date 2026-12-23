@@ -4,6 +4,7 @@ import { mountStudentWorkspace, type StudentExercise, type StudentWorkspace } fr
 import solution from "../python/solutions/unprotected.py?raw";
 import starter from "../python/starters/unprotected.py?raw";
 import { isChallengeLink } from "./challenge-link";
+import { addNativeKitNotice } from "./native-kit-notice";
 import {
   createKeyBytesChallenge,
   INFO_LIMIT,
@@ -134,6 +135,7 @@ export function mountPowerTraceChallenge(panel: HTMLElement): StudentWorkspace {
     maxTrials: 20,
     pythonKit: { href: "power-trace-python-kit.zip", label: "Download the Python kit" },
     exportFilename: "power-trace-challenge.json",
+    onMount: addNativeKitNotice,
   });
 }
 

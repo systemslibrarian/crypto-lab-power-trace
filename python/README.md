@@ -6,6 +6,9 @@ on your own computer. You need Python 3.10 or newer. There is nothing to install
 
 ## Start here
 
+Run only your own or trusted Python files. The native kit runs them with your local account’s
+permissions, including access to files and the network available to that account.
+
 1. Open `starters/unprotected.py` and read it. It records 100 traces and prints the first three.
 2. Run it. It returns two zero bytes, so it wins only by luck: 1 game in 65,536.
 

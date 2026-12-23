@@ -134,7 +134,8 @@ from this site and is loaded only when a program runs for the first time.
 ### The Python kit
 
 The folder [`python/`](python/README.md) plays the same games on your own computer. It needs Python 3.10
-or newer and no other packages. The page offers it as a ZIP file. It contains the starter, the worked
+or newer and no other packages. Run only your own or trusted Python files. The native kit runs
+them with your local account’s permissions. The page offers it as a ZIP file. It contains the starter, the worked
 solution, a separate Python version of the game, expected values made by an independent script, and its own
 tests. With `--trials 200` it measures a success rate more exactly than the page.
 
