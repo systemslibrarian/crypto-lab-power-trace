@@ -29,7 +29,7 @@
     "doi": "10.1007/3-540-44499-8_20",
     "catalogId": "CL14506",
     "checkedUtc": "2026-12-23",
-    "note": "Adapts DPA to hardware countermeasures that raise the cost of an attack rather than make it infeasible, among them random interrupts that shift the leaking operation in time from trace to trace; background for the misaligned traces of Exhibit 4."
+    "note": "Examines differential power analysis against chips with hardware countermeasures, which, the authors note, do not make attacks infeasible but raise the work of capturing and processing traces; read it beside Exhibit 4, where misaligned traces are resynchronized before the attack."
   },
   {
     "doi": "10.1007/978-3-540-45146-4_27",
@@ -40,12 +40,12 @@
     "note": "The original ISW defensive circuit-protection construction for further study."
   },
   {
-    "label": "Second-order attack on masking",
+    "label": "Second-order power analysis",
     "citation": "Thomas S. Messerges. Using Second-Order Power Analysis to Attack DPA Resistant Software. Cryptographic Hardware and Embedded Systems — CHES 2000, 2000, pp. 238-251.",
     "doi": "10.1007/3-540-44499-8_19",
     "catalogId": "CL13171",
     "checkedUtc": "2026-12-23",
-    "note": "Attacks software made resistant to first-order DPA with second-order power analysis, which combines two leaking points of each trace; the attack that the masking panel of Exhibit 6 and the masked-chip exercise of the Challenge name but do not build."
+    "note": "Uses second-order power analysis to attack software built to resist DPA; a second-order attack combines two points of each trace, the attack that the masking panel of Exhibit 6 and the masked-chip exercise of the Challenge name but do not build."
   },
   {
     "label": "Shuffling as a countermeasure",
@@ -53,7 +53,7 @@
     "doi": "10.1007/978-3-642-34961-4_44",
     "catalogId": "CL16052",
     "checkedUtc": "2026-12-23",
-    "note": "A study of shuffling, one of the countermeasures that Exhibit 6 compares, which measures the security it adds and closes with a cautionary note on its weaker variants."
+    "note": "A comprehensive study of shuffling against side-channel attacks, ending in a cautionary note; shuffling is one of the countermeasures that Exhibit 6 compares."
   },
   {
     "label": "Cache attacks on AES",
@@ -61,6 +61,6 @@
     "doi": "10.1007/11605805_1",
     "catalogId": "EP2005-0271",
     "checkedUtc": "2026-12-23",
-    "note": "Shows how the cache lines that AES table lookups touch leak the key, with attacks and countermeasures; the channel that Exhibit 8 models with one idealized cache line."
+    "note": "Studies cache attacks on AES and countermeasures against them; Exhibit 8 models this channel with one idealized cache line of an AES lookup table."
   }
 ]
