@@ -216,7 +216,7 @@ Local a11y preview runs on port **4288** (`npm run preview -- --port 4288 --stri
 
 - **Unit tests** (Vitest), colocated as `src/**/*.test.ts`, including the cache-line model,
   all passing: 73 tests in 14 files. 13 of them check the game of the Challenge.
-- **Tests of the Python kit** (`npm run test:python`): 10 tests. They play the kit's games and check them
+- **Tests of the Python kit** (`npm run test:python`): 17 tests. They play the kit's games and check them
   against the same expected values as the unit tests of the Challenge (`python/fixtures/key-bytes.json`).
 - **Deliberate mistakes** (`npm run test:challenge-mutations`): 72 changes to the rules of the Challenge,
   one at a time. For each one, a named test must fail. The result is in `mutation-evidence-challenge.json`.
