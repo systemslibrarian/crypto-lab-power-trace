@@ -1,68 +1,49 @@
-name: Publish reviewed Power Trace keyboard bypass
+name: Deploy to GitHub Pages
+
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+
+# Only the no-checkout deploy job may publish. `build` runs repository code and
+# its own steps need no write scope: `upload-pages-artifact` requires none, and
+# `configure-pages` only reads the Pages configuration here -- its output is not
+# consumed by anything in this workflow.
 permissions:
   contents: read
+
 concurrency:
-  group: pages-power-student-accuracy
-  cancel-in-progress: false
+  group: pages
+  cancel-in-progress: true
+
 jobs:
-  browser:
+  # The gate, called rather than copied -- the same file the Dependabot
+  # auto-merge waits on, so what merges a bump and what publishes it are
+  # one definition and cannot drift apart.
+  gate:
+    uses: ./.github/workflows/gate.yml
+  build:
+    needs: gate
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          fetch-depth: 2
-          persist-credentials: false
-      - name: Verify exact source and reviewed parent
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "996f0caeb2994b1b9bf0bb83e2af1c813ce988ef"
-          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > /tmp/power-changed-paths
-          printf "%s\n" .github/workflows/deploy.yml e2e/student-skip-link.spec.ts index.html | diff - /tmp/power-changed-paths
-          test "$(git rev-parse HEAD:e2e/student-skip-link.spec.ts)" = "ab33f4d83327465d542c038d2a134ddf4f3b54f8"
-          test "$(git rev-parse HEAD:index.html)" = "05199c92972367a1396a18e9065307e59b6d3cb8"
-          git show HEAD^:.github/workflows/deploy.yml > .github/workflows/deploy.yml
-          test "$(git hash-object .github/workflows/deploy.yml)" = "bc6e0e13d1effda060ce16ee0c94f734f5f570ef"
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: '24.24.0'
-      - run: npm ci --no-audit --no-fund
-      - run: npm exec -- vitest run src/aes/aes.test.ts
-      - run: npm run build
-      - run: npm exec -- playwright install --with-deps chromium --only-shell
-      - name: Verify ordinary lesson keyboard focus
-        run: npm exec -- playwright test e2e/student-skip-link.spec.ts --project=chromium -g "skip to content" --workers=2 --retries=0
-      - name: Record and verify exact Pages payload
-        run: |
-          set -euo pipefail
-          cat > /tmp/power-approved-sha256 <<'CHECKSUMS'
-          cf89ee31d0825cbe4eedd89728b272e3ed6a2cbc24a3a394fa8b5cb91862917e  ./assets/index-CLtM5cx8.css
-          44d44929368443be4d287e459a39bcbf7c2a446aadbf292eceafd03708eb1402  ./assets/index-k1QcVuJ6.js
-          fb139f9fee264278a004a56d67af328456eed6a35e591b470bdd659f60f92967  ./assets/runtime-B6cQhsq5.js
-          d413f97328c491fbc211d66597dd3bd254d9b669b2e886954b2efcb1d5d4dd66  ./assets/student-challenge-NOx6E4nN.css
-          3a2dd61852ba29d94eff9c555f5be551ead140763688a5e023ff94d833724ab5  ./assets/student-challenge-oBgiNYpw.js
-          f9b75cccb1cd39936e50271ba7180f6121355fd234306e2eef4003350b628f16  ./index.html
-          ff9dfe18bb2c45f99f1d7dce58c93bc4c4c70b03b1b1a0b5b4915df9d1662a92  ./power-trace-python-kit.zip
-          8cbda7522cdf03a2d5590a0bf2fe6d3c5bd60539481af157273c555862ee888d  ./pyodide/pyodide-lock.json
-          22514b8be6980e28a02c8b1d6387ce8dfe666fc4edf8d547cff5dce29ff4d972  ./pyodide/pyodide.asm.mjs
-          e14d49ceca9b4a0e274ea918f3a898de2d3880b6e5573a6cfe1a2267ecc70329  ./pyodide/pyodide.asm.wasm
-          f126304e074782d62ef847d3f2d6c4e89872fa265b6d0e5ec8abdcb0699caf3d  ./pyodide/pyodide.mjs
-          2bd3394a145bfbbe5bbc9d9d6ab9136abbb986c6fef6c142b3a2962227aa5c28  ./pyodide/python_stdlib.zip
-          CHECKSUMS
-          (cd dist && sha256sum -c /tmp/power-approved-sha256)
-          test "$(find dist -type f | wc -l)" -eq 12
-          node -e 'process.stdout.write(JSON.stringify({sha: process.env.GITHUB_SHA, run: process.env.GITHUB_RUN_ID})+"\n")' > dist/deployment.json
-          (cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > /tmp/power-build-sha256
-          cp /tmp/power-build-sha256 dist/reviewed-sha256.txt
-          (cd dist && sha256sum -c reviewed-sha256.txt)
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build (typecheck gates the build)
+        run: npm run build
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
+
   deploy:
-    needs: browser
+    needs: [gate, build]
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -71,5 +52,5 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
-        id: deployment
+      - id: deployment
+        uses: actions/deploy-pages@v5
