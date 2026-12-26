@@ -1,76 +1,51 @@
-name: Publish reviewed Power Trace native kit notice
+name: Deploy to GitHub Pages
+
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+
+# Only the no-checkout deploy job may publish. `build` runs repository code and
+# its own steps need no write scope: `upload-pages-artifact` requires none, and
+# `configure-pages` only reads the Pages configuration here -- its output is not
+# consumed by anything in this workflow.
 permissions:
   contents: read
+
 concurrency:
-  group: pages-${{ github.ref }}
-  cancel-in-progress: false
+  group: pages
+  cancel-in-progress: true
+
 jobs:
+  # The gate, called rather than copied -- the same file the Dependabot
+  # auto-merge waits on, so what merges a bump and what publishes it are
+  # one definition and cannot drift apart.
+  gate:
+    uses: ./.github/workflows/gate.yml
   build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          fetch-depth: 2
-          persist-credentials: false
-      - name: Validate the reviewed source and keep the standard build checks
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "192b10b8edbbd7cdf557f4f11e4191f07d12049a"
-          diff -u <(printf '%s\n' .github/workflows/deploy.yml python/run_game.py) <(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)
-          sha256sum -c <<'DOCS'
-          ccb35ecfc58cf1a6c224c1cd4cc66c83e80dc49b26ed1e2fffa55559b6315f11  python/run_game.py
-          DOCS
-          git show HEAD^:.github/workflows/deploy.yml > .github/workflows/deploy.yml
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - name: Ordinary calculations
-        run: |
-          npm run test:unit -- src/aes/aes.test.ts -t 'AES-128 encryption'
-      - run: npm run build
-      - run: npx playwright install chromium
-      - name: Isolated download notice and scoped accessibility
-        run: npm run test:a11y -- e2e/native-kit-notice.spec.ts
-      - name: Verify the exact distribution
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd dist
-          cat > /tmp/reviewed-power-trace-sha256 <<'MANIFEST'
-          cf89ee31d0825cbe4eedd89728b272e3ed6a2cbc24a3a394fa8b5cb91862917e  ./assets/index-CLtM5cx8.css
-          44d44929368443be4d287e459a39bcbf7c2a446aadbf292eceafd03708eb1402  ./assets/index-k1QcVuJ6.js
-          fb139f9fee264278a004a56d67af328456eed6a35e591b470bdd659f60f92967  ./assets/runtime-B6cQhsq5.js
-          d413f97328c491fbc211d66597dd3bd254d9b669b2e886954b2efcb1d5d4dd66  ./assets/student-challenge-NOx6E4nN.css
-          3a2dd61852ba29d94eff9c555f5be551ead140763688a5e023ff94d833724ab5  ./assets/student-challenge-oBgiNYpw.js
-          f9b75cccb1cd39936e50271ba7180f6121355fd234306e2eef4003350b628f16  ./index.html
-          7a04036b2a9e9b4e52f4a26a815687e3930475fc50f757f87c0cc838e020f762  ./power-trace-python-kit.zip
-          8cbda7522cdf03a2d5590a0bf2fe6d3c5bd60539481af157273c555862ee888d  ./pyodide/pyodide-lock.json
-          22514b8be6980e28a02c8b1d6387ce8dfe666fc4edf8d547cff5dce29ff4d972  ./pyodide/pyodide.asm.mjs
-          e14d49ceca9b4a0e274ea918f3a898de2d3880b6e5573a6cfe1a2267ecc70329  ./pyodide/pyodide.asm.wasm
-          f126304e074782d62ef847d3f2d6c4e89872fa265b6d0e5ec8abdcb0699caf3d  ./pyodide/pyodide.mjs
-          2bd3394a145bfbbe5bbc9d9d6ab9136abbb986c6fef6c142b3a2962227aa5c28  ./pyodide/python_stdlib.zip
-          MANIFEST
-          diff -u <(awk '{print $2}' /tmp/reviewed-power-trace-sha256 | LC_ALL=C sort) <(find . -type f | LC_ALL=C sort)
-          sha256sum -c /tmp/reviewed-power-trace-sha256
-          unzip -p power-trace-python-kit.zip power-trace-python-kit/README.md | cmp ../python/README.md -
-          unzip -p power-trace-python-kit.zip power-trace-python-kit/run_game.py | cmp ../python/run_game.py -
-          cp /tmp/reviewed-power-trace-sha256 artifact-manifest.sha256
-          printf '{"source_sha":"%s","repository":"%s","run":"%s"}\n' "$GITHUB_SHA" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > deployment.json
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
-        with:
-          path: dist
-  deploy:
-    needs: build
+    needs: gate
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build (typecheck gates the build)
+        run: npm run build
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: [gate, build]
+    runs-on: ubuntu-latest
+    permissions:
       pages: write
       id-token: write
     environment:
@@ -78,4 +53,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
+        uses: actions/deploy-pages@v5
