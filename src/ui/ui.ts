@@ -274,7 +274,8 @@ export function cpaSection(): HTMLElement {
   const drawGuess = bindChart(canvas, 220);
   const drawSep = bindChart(sepCanvas, 180);
 
-  const cipherInd = el("div", { class: "indicator factual", id: "cpa-cipher" });
+  const aesEvidence = document.querySelector<HTMLTemplateElement>("#aes-verification-evidence")!;
+  const cipherInd = aesEvidence.content.firstElementChild!.cloneNode(true) as HTMLElement;
   const verdictInd = el("div", { class: "indicator neutral", id: "cpa-verdict", role: "status", "aria-live": "polite" });
   const recovered = el("div", { class: "recovered", id: "cpa-recovered" });
   const table = el("div", { id: "cpa-table" });
@@ -342,15 +343,6 @@ export function cpaSection(): HTMLElement {
       singleCheckpoint
         ? `Single checkpoint at ${n} simulated traces: configured byte peak |r| ${fmt(sep[0].correctScore, 3)}, strongest competing peak |r| ${fmt(sep[0].topWrongScore, 3)}.`
         : `Correlation of the configured byte versus the strongest competing guess at sampled counts through ${n} traces.`,
-    );
-
-    // Indicator 1 — the cryptographic result (factual, never "green success").
-    cipherInd.replaceChildren(
-      el("span", { class: "ind-label" }, ["Cryptographic result"]),
-      el("p", { class: "ind-value" }, ["AES-128 encryption: correct ✓"]),
-      el("p", { class: "ind-sub" }, [
-        "FIPS-197 known-answer tests pass: functional output is checked. This JavaScript AES is not a constant-time implementation; functional correctness does not establish timing safety.",
-      ]),
     );
 
     // Indicator 2 — the security verdict (separate; ALARM tracks integrity, not the return value).
@@ -919,7 +911,7 @@ function scopingSection(): HTMLElement {
       el("div", { class: "proof-col real" }, [
         el("h3", {}, ["What is real here"]),
         el("ul", {}, [
-          el("li", {}, ["The AES-128 (hand-rolled, FIPS-197 KATs pass) and its S-box output — the leakage target."]),
+          el("li", {}, ["The implementation computes the AES S-box output used by the model. Separate repository tests check AES-128 encryption against FIPS 197 examples."]),
           el("li", {}, ["The Pearson correlation, the DPA difference-of-means, and the cross-correlation resync."]),
           el("li", {}, ["The model uses the Hamming weight of an actual AES intermediate to generate a simulated power sample."]),
           el("li", {}, ["The cache comparison enumerates key-byte candidates under its stated ideal line-address model; it does not analyze measured timing."]),

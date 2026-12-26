@@ -49,8 +49,9 @@ is to show *why the class of attack works*, not to break any specific hardware.
 2. **Correlation Power Analysis (the headline)** — for each of the 256 guesses of key
    byte 0, predict `HW(SBox(p ⊕ k))` and correlate against the simulated samples. Drag the
   trace-count and noise sliders or change the **seed** to compare simulated samples.
-  The configured byte may or may not rank first. The **cryptographic result** reports the
-   AES known-answer checks. The separate **security verdict** reports whether the configured
+  The configured byte may or may not rank first. **AES implementation checks** describes
+   the repository’s known-answer tests. These run separately from the simulator and
+   check functional encryption. The **security verdict** reports whether the configured
    byte was the unique top-scoring candidate in this simulation. **Freeze** a curve to compare parameter settings, **copy a
    permalink** for the current simulated curve, or **export** its result as JSON / the 256
    correlations as CSV. The frozen overlay stays on the current page.

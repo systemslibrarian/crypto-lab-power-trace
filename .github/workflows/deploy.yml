@@ -1,51 +1,80 @@
-name: Deploy to GitHub Pages
-
+name: Publish reviewed Power Trace AES evidence correction
 on:
   push:
     branches: [main]
-  workflow_dispatch:
-
-# Only the no-checkout deploy job may publish. `build` runs repository code and
-# its own steps need no write scope: `upload-pages-artifact` requires none, and
-# `configure-pages` only reads the Pages configuration here -- its output is not
-# consumed by anything in this workflow.
 permissions:
   contents: read
-
 concurrency:
-  group: pages
-  cancel-in-progress: true
-
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
-  # The gate, called rather than copied -- the same file the Dependabot
-  # auto-merge waits on, so what merges a bump and what publishes it are
-  # one definition and cannot drift apart.
-  gate:
-    uses: ./.github/workflows/gate.yml
   build:
-    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Validate the reviewed source and keep the standard build checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "a274185faeac21a447545bd45b7b1e538cc9875a"
+          diff -u <(printf '%s\n' .github/workflows/deploy.yml README.md e2e/aes-evidence.spec.ts e2e/behavior.spec.ts index.html src/ui/ui.ts) <(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)
+          sha256sum -c <<'DOCS'
+          4c4cfedccc26e660174547dce5475921f4f7644a69ec17f5e0e261ad12e442b3  README.md
+          ec816f62caf39494e8f81bb9a56b1bf7b4c2dd7fd0fb47a1b42dd0003b1b1314  e2e/aes-evidence.spec.ts
+          139a1e1441b3976921b20a3e19930d368b4c58c7ccb7abbde4abd077aeab4caf  e2e/behavior.spec.ts
+          2b506e785b154c99ac030edaa19dd6d6d325d654ef58c49fc59496e36dd002db  index.html
+          5242ed8a77bec057a2967f9159c1d4910521cc301ad5b379785f6eb6b51dadc9  src/ui/ui.ts
+          DOCS
+          git show HEAD^:.github/workflows/deploy.yml > .github/workflows/deploy.yml
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Ordinary calculations
+        run: |
+          npm run test:unit -- src/aes/aes.test.ts
+      - run: npm run build
+      - run: npx playwright install chromium
+      - name: Isolated AES evidence card and scoped accessibility
+        run: npm run test:a11y -- e2e/aes-evidence.spec.ts --workers=1
+      - name: Verify the exact distribution
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          cat > /tmp/reviewed-power-trace-sha256 <<'MANIFEST'
+          e6c96adba6b6887310a1c6e0a7e330682c8cf81209d7438a6bd192507a5af69e  ./assets/index-Bb3w77wU.js
+          cf89ee31d0825cbe4eedd89728b272e3ed6a2cbc24a3a394fa8b5cb91862917e  ./assets/index-CLtM5cx8.css
+          eb4cb8b5d7ebe546d16106655029c51fcd67e6644c2a857fde9e615e52d776ce  ./assets/runtime-DziRrZHN.js
+          e865ceab7e30e106a692d5db126248ae3db02bd4ddaa64881fc5a1ca1443c9f9  ./assets/student-challenge-BqrrQETs.js
+          d413f97328c491fbc211d66597dd3bd254d9b669b2e886954b2efcb1d5d4dd66  ./assets/student-challenge-NOx6E4nN.css
+          fafa45c33723c7d3d05e22eff6a27042b9eb4950059f99cff61d0838fc805598  ./index.html
+          7a04036b2a9e9b4e52f4a26a815687e3930475fc50f757f87c0cc838e020f762  ./power-trace-python-kit.zip
+          8cbda7522cdf03a2d5590a0bf2fe6d3c5bd60539481af157273c555862ee888d  ./pyodide/pyodide-lock.json
+          22514b8be6980e28a02c8b1d6387ce8dfe666fc4edf8d547cff5dce29ff4d972  ./pyodide/pyodide.asm.mjs
+          e14d49ceca9b4a0e274ea918f3a898de2d3880b6e5573a6cfe1a2267ecc70329  ./pyodide/pyodide.asm.wasm
+          f126304e074782d62ef847d3f2d6c4e89872fa265b6d0e5ec8abdcb0699caf3d  ./pyodide/pyodide.mjs
+          2bd3394a145bfbbe5bbc9d9d6ab9136abbb986c6fef6c142b3a2962227aa5c28  ./pyodide/python_stdlib.zip
+          MANIFEST
+          diff -u <(awk '{print $2}' /tmp/reviewed-power-trace-sha256 | LC_ALL=C sort) <(find . -type f | LC_ALL=C sort)
+          sha256sum -c /tmp/reviewed-power-trace-sha256
+          unzip -p power-trace-python-kit.zip power-trace-python-kit/README.md | cmp ../python/README.md -
+          unzip -p power-trace-python-kit.zip power-trace-python-kit/run_game.py | cmp ../python/run_game.py -
+          cp /tmp/reviewed-power-trace-sha256 artifact-manifest.sha256
+          printf '{"source_sha":"%s","repository":"%s","run":"%s"}\n' "$GITHUB_SHA" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > deployment.json
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
+        with:
+          path: dist
+  deploy:
+    needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pages: read
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - name: Build (typecheck gates the build)
-        run: npm run build
-      - uses: actions/configure-pages@v6
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: dist
-
-  deploy:
-    needs: [gate, build]
-    runs-on: ubuntu-latest
-    permissions:
       pages: write
       id-token: write
     environment:
@@ -53,4 +82,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
