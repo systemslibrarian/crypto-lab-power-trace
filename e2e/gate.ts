@@ -932,6 +932,10 @@ async function openAllDisclosures(page: Page): Promise<number> {
 export async function driveAllStates(page: Page, theme: string): Promise<void> {
   const scanAt = (s: string): Promise<void> => scan(page, `${theme} / ${s}`);
 
+  // Start empty. This set is module state, so two drives in one Playwright worker would
+  // otherwise share it: the second would inherit the Challenge's region and the regions
+  // that were only measured at the other viewport.
+  verifiedFocusRegions = new Set<string>();
   await refreshFocusRegions(page);
   await scanAt("first paint: SPA and CPA already run, five exhibits empty");
 
